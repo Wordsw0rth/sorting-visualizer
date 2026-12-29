@@ -1,4 +1,4 @@
-import { ALGORITHMS, READ, SWAP, WRITE, record, player, advance, rewind } from "./sorts.js";
+import { ALGORITHMS, READ, SWAP, WRITE, record, measure, player, advance, rewind } from "./sorts.js";
 import { ORDERS, makeList, twoDigits } from "./lists.js";
 import { LOOKS, look, outline, weave } from "./looks.js";
 import { createPicture } from "./picture.js";
@@ -10,21 +10,23 @@ const $ = (id) => document.getElementById(id), canvas = $("picture"), still = ma
 const kept = (() => { try { return JSON.parse(localStorage.getItem("sorting-visualizer")) ?? {}; } catch { return {}; } })();
 const keep = () => { try { localStorage.setItem("sorting-visualizer", JSON.stringify({ algs: views.map((v) => v.alg.id), size: big, little, teach, order, picture, speed, loud })); } catch {} };
 const whole = (n) => Math.round(n).toLocaleString("en"), rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), find = (id, or) => ALGORITHMS.find((a) => a.id === id) ?? ALGORITHMS.find((a) => a.id === or);
+// 0.23 µs, 4.1 µs, 38 µs, 1.2 ms: two digits, as the last ones differ from one measurement to the next anyway.
+const short = (ms) => { const [x, unit] = ms < .9995 ? [ms * 1000, "µs"] : [ms, "ms"]; return `${x >= 10 ? Math.round(+x.toPrecision(2)) : +x.toPrecision(2)} ${unit}`; };
 const fresh = () => 1 + Math.floor(Math.random() * 1e6);
 
 const paint = createPicture(canvas);
 let order = ORDERS.some(([o]) => o === kept.order) ? kept.order : "shuffled", big = SIZES.includes(kept.size) ? kept.size : innerWidth < 700 ? 128 : 256, little = LESSONS.includes(kept.little) ? kept.little : 8, size = big, seed = fresh(), picture = LOOKS.some(([l]) => l === kept.picture) ? kept.picture : "bars";      // size: how many numbers there are now. big and little: the choice outside and inside explain mode, as Bogosort gets a size of its own
-let race = false, tour = false, teach = kept.teach === true, speed = kept.speed >= 1 / 16 && kept.speed <= 8 ? kept.speed : 1, sound = null, loud = kept.loud !== false;
+let race = false, tour = false, teach = kept.teach === true, listing = false, speed = kept.speed >= 1 / 16 && kept.speed <= 8 ? kept.speed : 1, sound = null, loud = kept.loud !== false;
 let clock = 0, rate = 1, finish = 1, playing = false, single = false, px = 1, dirty = true;      // rate: steps per second, the same for both sides of a race. single: the last move was one step, so only that step glows
 
 // ---------- the one or two lists, each with its own algorithm ----------
 const views = ["quick", "merge"].map((d, i) => {
   const el = document.createElement("section"); el.className = "view";
-  el.innerHTML = `<header><div class="pick"><select aria-label="Algorithm"></select><button class="info" aria-label="How it works" aria-expanded="false"><i>i</i></button><button class="every" aria-pressed="false" title="A list of every step, with its explanation. Click one to go there" hidden>All steps</button></div><p class="stats"><span class="placed" title="Numbers that have reached their final place"></span><span class="accesses" title="Every time it reads or writes a number in the list"></span><span class="comparisons" title="Every time it asks which of two numbers is larger"></span></p><div class="about" role="status" hidden></div></header><div class="body"><div class="area"><canvas></canvas></div><div class="lesson" hidden><p class="told" role="status"></p><div class="code"></div><ol class="steps" hidden></ol></div></div>`;
-  const v = { i, el, alg: find(kept.algs?.[i], d), pick: el.querySelector("select"), info: el.querySelector(".info"), about: el.querySelector(".about"), area: el.querySelector(".area"), words: el.querySelector("canvas"), lesson: el.querySelector(".lesson"), told: el.querySelector(".told"), code: el.querySelector(".code"), every: el.querySelector(".every"), steps: el.querySelector(".steps"), stats: Object.fromEntries([...el.querySelectorAll(".stats span")].map((s) => [s.className, s])), box: { x: 0, y: 0, w: 1, h: 1 }, log: null, time: 1, found: false, high: null };
+  el.innerHTML = `<header><div class="pick"><select aria-label="Algorithm"></select><button class="info" aria-label="How it works" aria-expanded="false"><i>i</i></button></div><p class="stats"><span class="real" title="How long this computer really needs to sort this list, without the pictures. Measured just now. A µs is a millionth of a second"></span><span class="placed" title="Numbers that have reached their final place"></span><span class="accesses" title="Every time it reads or writes a number in the list"></span><span class="comparisons" title="Every time it asks which of two numbers is larger"></span></p><div class="about" role="status" hidden></div></header><div class="body"><div class="area"><canvas></canvas></div><div class="lesson" hidden><p class="told" role="status"></p><div class="code"></div><ol class="steps" hidden></ol></div></div>`;
+  const v = { i, el, alg: find(kept.algs?.[i], d), pick: el.querySelector("select"), info: el.querySelector(".info"), about: el.querySelector(".about"), area: el.querySelector(".area"), words: el.querySelector("canvas"), lesson: el.querySelector(".lesson"), told: el.querySelector(".told"), code: el.querySelector(".code"), steps: el.querySelector(".steps"), stats: Object.fromEntries([...el.querySelectorAll(".stats span")].map((s) => [s.className, s])), box: { x: 0, y: 0, w: 1, h: 1 }, log: null, time: 1, found: false, high: null };
   for (const a of ALGORITHMS) v.pick.add(new Option(a.name, a.id)); v.pick.value = v.alg.id;
   v.pick.onchange = () => { stopTour(); choose(v, v.pick.value); keep(); show(true); }; v.info.onclick = () => explain(v, v.about.hidden); v.area.onclick = toggle;
-  v.every.onclick = () => { v.steps.hidden = !v.steps.hidden; listed(v); }; for (const e of ["wheel", "touchmove"]) v.steps.addEventListener(e, () => (v.hands = performance.now()), { passive: true });
+  for (const e of ["wheel", "touchmove"]) v.steps.addEventListener(e, () => (v.hands = performance.now()), { passive: true });
   v.steps.onclick = (e) => { const li = e.target.closest("li"); if (!li) return; stopTour(); jump(([...v.steps.children].indexOf(li) + 1) / rate); playing = false; single = true; }; return v;
 });
 const shown = () => (race ? views : views.slice(0, 1));
@@ -41,6 +43,7 @@ function show(play) {
   for (const v of on) if (!v.alg.few || !race) v.log = record(v.alg, list(v), seed, v.alg.few ? 3000 : undefined, teach);
   // In a race Bogosort goes on a little longer than the other one, and then it has to give up.
   if (race) for (const v of on) if (v.alg.few) { const other = views[1 - v.i]; v.log = record(v.alg, list(v), seed + v.i, other.alg.few ? 3000 : Math.max(200, Math.ceil(other.log.total * 1.3)), teach); }
+  for (const v of on) say(v.stats.real, v.log.sorted ? `takes ${short(measure(v.alg, v.log.start, race && v.alg.few ? seed + v.i : seed, teach).ms)}` : "");
   const all = Math.max(1, ...on.map((v) => v.log.total)); rate = teach ? 1 / READING : Math.min(all / lasts(all), size < 64 ? size * 12 : Infinity);      // with few numbers the steps stay slow enough to follow
   for (const v of on) { v.line = null; v.time = (v.log.total + (teach ? 1 : 0)) / rate; v.tall = teach ? (x) => x / 100 : (x) => (x + 1) / size; v.part = 0; v.told.textContent = ""; v.code.replaceChildren(...(teach ? v.alg.code.map((l) => { const p = Object.assign(document.createElement("p"), { textContent: l.trim() }); p.style.setProperty("--in", l.search(/\S/)); return p; }) : [])); v.play = player(v.log); v.touched = new Float32Array(size).fill(-1e9); v.white = new Float32Array(size); v.dx = new Float32Array(size); v.dy = new Float32Array(size); v.data = new Float32Array(size * paint.size); v.weave = null; v.high = null; v.el.style.setProperty("--c", v.alg.colour); }
   for (const v of on) listed(v);
@@ -76,7 +79,7 @@ function lay(v) {
 }
 // The list of all steps, which takes the place of the sentence. It follows the sort, unless someone has just scrolled it by hand.
 function listed(v) {
-  const on = teach && !v.steps.hidden; v.every.setAttribute("aria-pressed", !v.steps.hidden); v.el.classList.toggle("all", on); v.line = null; dirty = true;
+  const on = teach && listing; v.steps.hidden = !on; v.el.classList.toggle("all", on); v.line = null; dirty = true;
   v.steps.replaceChildren(...(on ? v.log.notes.map((n) => Object.assign(document.createElement("li"), { textContent: n.text })) : [])); v.steps.scrollTop = 0; v.hands = -1e9;
 }
 function point(v) {
@@ -141,7 +144,8 @@ for (const [id, name] of LOOKS) $("look").add(new Option(name, id)); $("look").o
 function setLook(id) { picture = id; $("look").value = id; for (const v of views) { v.dx?.fill(0); v.dy?.fill(0); } dirty = true; }
 function setRace(on) { race = on; $("race").setAttribute("aria-pressed", on); $("main").classList.toggle("race", on); $("views").replaceChildren(...shown().map((v) => v.el)); fit(); resize(); }
 // Explain mode: few numbers, one sentence for every step, and the algorithm in a few lines.
-function setTeach(on) { teach = on; $("explain").setAttribute("aria-pressed", on); for (const v of views) v.lesson.hidden = v.every.hidden = !on; $("main").classList.toggle("teach", on); fit(); resize(); }
+function setTeach(on) { teach = on; $("explain").setAttribute("aria-pressed", on); $("every").hidden = !on; for (const v of views) v.lesson.hidden = !on; $("main").classList.toggle("teach", on); fit(); resize(); }
+$("every").onclick = () => { listing = !listing; $("every").setAttribute("aria-pressed", listing); shown().forEach(listed); };
 $("explain").onclick = () => { stopTour(); setTeach(!teach); keep(); show(true); };
 $("race").onclick = () => { stopTour(); setRace(!race); show(true); };
 
@@ -161,7 +165,7 @@ addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentEleme
 // The few words on how an algorithm works. Each stays open until its own button is pressed again, so a race can show both.
 function explain(v, open) {
   v.about.hidden = !open; v.info.ariaExpanded = open; if (!open) return v.about.replaceChildren();
-  const p = (className, textContent) => Object.assign(document.createElement("p"), { className, textContent }); v.about.replaceChildren(p("", v.alg.about), p("gives", v.alg.gives));
+  const p = (className, textContent) => Object.assign(document.createElement("p"), { className, textContent }); v.about.replaceChildren(p("", v.alg.about), p("use", `Good for ${v.alg.use}`), p("gives", v.alg.gives));
   if (order === "best" || order === "worst") v.about.append(p("case", `${order === "best" ? "Best" : "Worst"} case: ${v.alg[order]}`));
 }
 

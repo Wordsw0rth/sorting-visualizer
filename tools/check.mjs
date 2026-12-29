@@ -1,5 +1,5 @@
 // Sorts many lists with every algorithm and checks the result, the log and the counts: node tools/check.mjs
-import { ALGORITHMS, SWAP, NOTE, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, twoDigits, inOrder, steps } from "../lists.js"; import { weave } from "../looks.js";
+import { ALGORITHMS, SWAP, NOTE, record, measure, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, twoDigits, inOrder, steps } from "../lists.js"; import { weave } from "../looks.js";
 let bad = 0, runs = 0; const fail = (...s) => { bad++; console.log("FAIL", ...s); }, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.few ? [2, 3, 5, 6] : [2, 3, 5, 7, 16, 17, 33, 64, 100, 128, 256, 333].concat(order === "worst" ? 1024 : [])) for (const seed of n > 200 ? [1] : [1, 2, 3, 4]) {
   const list = makeList(order, n, seed, alg), log = record(alg, list, seed), name = `${alg.id} ${order} ${n} ${seed}`; runs++;
@@ -33,6 +33,10 @@ let told = 0; for (const alg of ALGORITHMS) {
   const never = alg.code.filter((_, i) => !used.has(i)); if (never.length) console.log(alg.id, "never lights up:", never.map((l) => l.trim()).join(" | "));
 }
 console.log(told, "sentences read");
+// The time is taken on the same sort: it ends in order, and the slow algorithms take longer than the quick ones.
+const time = (id, order, n, teach) => { const alg = ALGORITHMS.find((a) => a.id === id), list = makeList(order, n, 1, alg, teach), m = measure(alg, list, 1, teach, 3); if (!inOrder(m.a) || !(m.ms > 0)) fail("measured", id, order, n, "isn't sorted"); return m.ms; };
+for (const a of ALGORITHMS) for (const teach of [false, true]) time(a.id, "shuffled", a.few ? 5 : 16, teach); for (const slow of ["selection", "insertion", "bubble", "cocktail", "gnome"]) if (time(slow, "shuffled", 1024) < 2 * time("quick", "shuffled", 1024)) fail(slow, "measured as quick as quick sort"); if (time("quick", "worst", 1024) < 2 * time("quick", "best", 1024)) fail("quick sort's worst case is measured as quick as its best");
+console.log("1,024 random numbers:", ALGORITHMS.filter((a) => !a.few).map((a) => `${a.id} ${(time(a.id, "shuffled", 1024) * 1000).toFixed(0)} µs`).join(", "));
 // Counts known from the textbooks.
 const c = (id, order, n) => record(ALGORITHMS.find((a) => a.id === id), makeList(order, n, 1)).comparisons, is = (what, a, b) => { if (a !== b) fail(what, a, "instead of", b); };
 is("selection", c("selection", "shuffled", 100), 4950); is("insertion, reversed", c("insertion", "reversed", 100), 4950); is("bubble, reversed", c("bubble", "reversed", 100), 4950); is("merge, reversed, 64", c("merge", "reversed", 64), 192); is("bitonic, 256", c("bitonic", "shuffled", 256), 4608);

@@ -41,7 +41,7 @@ You can switch in the middle of a sort.
 - **Speed** goes from 1/16 to 8 times. A click on the number beside it goes back to normal.
 - The long bar goes back and forth through the sort. A click on the picture, or the space key, pauses.
 - **Copy link** keeps the algorithms, the list, how many numbers there are, the picture and explain mode.
-- The small *i* says in a few words how an algorithm works, and why its best or worst case is what it is.
+- The small *i* says in a few words how an algorithm works, what it is good for, and why its best or worst case is what it is.
 
 ## The algorithms and their worst cases
 
@@ -72,6 +72,7 @@ The video plays `std::stable_sort` where this has Timsort. Both merge stretches 
 - **comparisons:** how often the algorithm asked which of two numbers is larger
 - **reads and writes:** how often it read or wrote a number in the list. A swap is two of each. Room outside the list, which merge sort and the radix sorts use, isn't counted.
 - **in place:** numbers that will not change any more
+- **takes:** how long one sort of this list really takes, in this code and on the computer that has the page open. It sorts the list many times without the pictures and the log, and shows the best average of three rounds. The film is far slower, and its speed says nothing about the real one.
 
 On its own, Bogosort gets five numbers, or four in explain mode. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
 
