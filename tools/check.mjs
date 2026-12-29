@@ -1,0 +1,22 @@
+// Sorts many lists with every algorithm and checks the result, the log and the counts: node tools/check.mjs
+import { ALGORITHMS, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, inOrder, steps } from "../lists.js";
+let bad = 0, runs = 0; const fail = (...s) => { bad++; console.log("FAIL", ...s); }, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.few ? [2, 3, 5, 6] : [2, 3, 5, 7, 16, 17, 33, 64, 100, 128, 256, 333].concat(order === "worst" ? 1024 : [])) for (const seed of n > 200 ? [1] : [1, 2, 3, 4]) {
+  const list = makeList(order, n, seed, alg), log = record(alg, list, seed), name = `${alg.id} ${order} ${n} ${seed}`; runs++;
+  if (!log.sorted || !inOrder(log.end)) fail(name, "is not sorted"); if (!same([...log.end].sort((a, b) => a - b), [...list].sort((a, b) => a - b))) fail(name, "lost a number"); if (!same(log.start, list)) fail(name, "changed its input");
+  const p = player(log); advance(p, log.total); if (!same(p.a, log.end)) fail(name, "replay differs");
+  const half = player(log), cut = log.total >> 1; advance(half, cut); rewind(p, cut); advance(p, cut); if (!same(p.a, half.a) || p.comparisons !== half.comparisons || p.accesses !== half.accesses) fail(name, "going back differs");
+  const q = player(log); for (const at of [cut, log.total * .9 | 0]) { advance(q, at); for (let i = 0; i < n; i++) if (log.settled[i] <= at && q.a[i] !== log.end[i]) { fail(name, "lit a bar that still moves"); break; } }
+  if (alg.id.startsWith("radix") !== (log.comparisons === 0)) fail(name, "comparisons", log.comparisons);
+}
+// Counts known from the textbooks.
+const c = (id, order, n) => record(ALGORITHMS.find((a) => a.id === id), makeList(order, n, 1)).comparisons, is = (what, a, b) => { if (a !== b) fail(what, a, "instead of", b); };
+is("selection", c("selection", "shuffled", 100), 4950); is("insertion, reversed", c("insertion", "reversed", 100), 4950); is("bubble, reversed", c("bubble", "reversed", 100), 4950); is("merge, reversed, 64", c("merge", "reversed", 64), 192); is("bitonic, 256", c("bitonic", "shuffled", 256), 4608);
+// The worst case is never quicker than 40 random lists or the other lists on offer, and the best case never slower (counted in steps, for merge sort in comparisons).
+for (const alg of ALGORITHMS) if (!alg.few && !alg.id.startsWith("radix")) for (const n of [8, 16, 32, 64, 128, 256]) {
+  const cost = (l) => (alg.id === "merge" ? record(alg, l).comparisons : steps(alg, l)), all = [...Array.from({ length: 40 }, (_, i) => makeList("shuffled", n, i + 1)), ...["nearly", "reversed"].map((o) => makeList(o, n, 1))].map(cost), hi = cost(makeList("worst", n, 1, alg)), lo = cost(makeList("best", n, 1, alg));
+  if (hi < Math.max(...all)) fail(alg.id, n, "worst case", hi, "but another list takes", Math.max(...all)); if (n > 8 && lo > Math.min(...all)) fail(alg.id, n, "best case", lo, "but another list takes", Math.min(...all));
+}
+const stop = record(ALGORITHMS.at(-1), makeList("shuffled", 64, 1), 1, 500); if (stop.sorted || stop.total !== 500) fail("bogosort doesn't give up");
+console.table(Object.fromEntries(ALGORITHMS.map((a) => { const l = record(a, makeList("shuffled", a.few ? 5 : 256, 7), 7); return [a.name, { bars: l.n, steps: l.total, comparisons: l.comparisons, accesses: l.accesses }]; })));
+console.log(bad ? `${bad} problems` : `all good, ${runs} sorts`); process.exit(bad ? 1 : 0);
