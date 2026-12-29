@@ -1,5 +1,5 @@
 // Sorts many lists with every algorithm and checks the result, the log and the counts: node tools/check.mjs
-import { ALGORITHMS, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, inOrder, steps } from "../lists.js";
+import { ALGORITHMS, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, inOrder, steps } from "../lists.js"; import { weave } from "../looks.js";
 let bad = 0, runs = 0; const fail = (...s) => { bad++; console.log("FAIL", ...s); }, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.few ? [2, 3, 5, 6] : [2, 3, 5, 7, 16, 17, 33, 64, 100, 128, 256, 333].concat(order === "worst" ? 1024 : [])) for (const seed of n > 200 ? [1] : [1, 2, 3, 4]) {
   const list = makeList(order, n, seed, alg), log = record(alg, list, seed), name = `${alg.id} ${order} ${n} ${seed}`; runs++;
@@ -7,6 +7,11 @@ for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.
   const p = player(log); advance(p, log.total); if (!same(p.a, log.end)) fail(name, "replay differs");
   const half = player(log), cut = log.total >> 1; advance(half, cut); rewind(p, cut); advance(p, cut); if (!same(p.a, half.a) || p.comparisons !== half.comparisons || p.accesses !== half.accesses) fail(name, "going back differs");
   const q = player(log); for (const at of [cut, log.total * .9 | 0]) { advance(q, at); for (let i = 0; i < n; i++) if (log.settled[i] <= at && q.a[i] !== log.end[i]) { fail(name, "lit a bar that still moves"); break; } }
+  if (seed === 1 && n < 300) {                                       // every thread is whole, and ends where its number belongs
+    const { pieces: t, columns } = weave(log), open = new Map(), begin = new Set(), end = new Set(), add = (key, d) => open.set(key, (open.get(key) ?? 0) + d);
+    for (let k = 0; k < t.length; k += 6) { if (t[k]) add(t[k] + "," + t[k + 1], -1); else begin.add(t[k + 1]); if (t[k + 2] < columns) add(t[k + 2] + "," + t[k + 3], 1); else end.add(t[k + 3]); }
+    if ([...open.values()].some(Boolean)) fail(name, "a thread is broken"); if (begin.size !== n || end.size !== n) fail(name, "threads begin in", begin.size, "and end in", end.size, "places");
+  }
   if (alg.id.startsWith("radix") !== (log.comparisons === 0)) fail(name, "comparisons", log.comparisons);
 }
 // Counts known from the textbooks.

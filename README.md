@@ -1,24 +1,37 @@
 # Sorting visualizer
 
-Watch and hear fifteen sorting algorithms put their bars in order.
+Watch and hear fifteen sorting algorithms put numbers in order.
 
 **[Open it](https://wordsw0rth.github.io/sorting-visualizer/)**
 
 ![Quick sort and merge sort racing on the same list](race.gif)
 
-Each number is a bar. Bars are grey until they reach the place where they will stay, and then they get the algorithm's colour. The bars it is working on glow, and each touch makes a soft note: low for a short bar, high for a tall one.
+Numbers are grey until they reach the place where they will stay, and then they get the algorithm's colour. The ones it is working on glow, and each touch makes a soft note: low for a small number, high for a large one.
 
 It is modelled on Timo Bingmann's video [15 Sorting Algorithms in 6 Minutes](https://www.youtube.com/watch?v=kPRA0W1kECg). The idea is his. The code, the look and the sound here are new.
+
+## Six pictures of the same sort
+
+![Heap sort as bars, dots, shades, spiral, ring and threads](looks.jpg)
+
+- **Bars:** every number is a bar, as in the video.
+- **Dots:** a cloud that gathers into a line.
+- **Shades:** no heights, only darker and brighter.
+- **Spiral:** the bars go round in a circle, and wind up into a shell.
+- **Ring:** the further a number is from the one that belongs in its place, the closer it is to the middle. A sorted list is a circle.
+- **Threads:** the path of every number through the whole sort, with time from left to right. Clearest with 128 numbers or fewer.
+
+You can switch in the middle of a sort.
 
 ## What you can do
 
 - **Pick the starting list:** Random, Nearly sorted, Reversed, Few values, or the **Best case** and **Worst case** for the chosen algorithm. Press a list again for another one of its kind.
 - **Race** runs two algorithms side by side at the same number of steps per second. With best and worst case, each side gets its own list.
 - **Play all** goes through all fifteen, one after the other.
-- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys. Easiest to follow with 8 or 16 bars.
+- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys. Easiest to follow with 8 or 16 numbers.
 - **Speed** goes from 1/16 to 8 times. A click on the number beside it goes back to normal.
-- The long bar goes back and forth through the sort. A click on the bars, or the space key, pauses.
-- **Copy link** keeps the algorithms, the list and the number of bars.
+- The long bar goes back and forth through the sort. A click on the picture, or the space key, pauses.
+- **Copy link** keeps the algorithms, the list, how many numbers there are and the picture.
 - The small *i* says in a few words how an algorithm works, and why its best or worst case is what it is.
 
 ## The algorithms and their worst cases
@@ -41,7 +54,7 @@ It is modelled on Timo Bingmann's video [15 Sorting Algorithms in 6 Minutes](htt
 | Bitonic sort | n log² n | The comparisons are always the same, so a search looks for a list with many swaps |
 | Bogosort | n × n! on average | Any list that isn't sorted |
 
-The opponent is the one from M. D. McIlroy, *A Killer Adversary for Quicksort* (1999). With 64 bars or fewer, a short search also tries to make the list worse. Apart from the simple cases, "worst" means very slow, not proven to be the slowest.
+The opponent is the one from M. D. McIlroy, *A Killer Adversary for Quicksort* (1999). With 64 numbers or fewer, a short search also tries to make the list worse. Apart from the simple cases, "worst" means very slow, not proven to be the slowest.
 
 The video plays `std::stable_sort` where this has Timsort. Both merge stretches that insertion sort made. This Timsort leaves out galloping, a shortcut in the real one. Radix sorts use base 4. Shell sort uses the gaps 1, 4, 10, 23, 57, 132, 301 and 701.
 
@@ -49,9 +62,9 @@ The video plays `std::stable_sort` where this has Timsort. Both merge stretches 
 
 - **comparisons:** how often the algorithm asked which of two numbers is larger
 - **reads and writes:** how often it read or wrote a number in the list. A swap is two of each. Room outside the list, which merge sort and the radix sorts use, isn't counted.
-- **in place:** bars that will not change any more
+- **in place:** numbers that will not change any more
 
-On its own, Bogosort gets five bars. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
+On its own, Bogosort gets five numbers. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
 
 ## How it works
 
@@ -61,7 +74,8 @@ Plain JavaScript and WebGL 2. No libraries, no framework, no build step. A sort 
 | --- | --- |
 | `sorts.js` | The algorithms and the log |
 | `lists.js` | The starting lists, with the best and worst cases |
-| `bars.js` | The WebGL drawing |
+| `looks.js` | The six pictures: where each number goes |
+| `picture.js` | The WebGL drawing |
 | `sound.js` | The notes |
 | `app.js` | Controls, clock and links |
 | `tools/` | Checks the algorithms, tests the page, takes pictures and films |
