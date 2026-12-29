@@ -2,6 +2,8 @@
 
 Watch and hear fifteen sorting algorithms put their bars in order.
 
+**[Open it](https://wordsw0rth.github.io/sorting-visualizer/)**
+
 ![Quick sort and merge sort racing on the same list](race.gif)
 
 Each number is a bar. Bars are grey until they reach the place where they will stay, and then they get the algorithm's colour. The bars it is working on glow, and each touch makes a soft note: low for a short bar, high for a tall one.
