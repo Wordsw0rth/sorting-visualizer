@@ -10,16 +10,25 @@ Numbers are grey until they reach the place where they will stay, and then they 
 
 It is modelled on Timo Bingmann's video [15 Sorting Algorithms in 6 Minutes](https://www.youtube.com/watch?v=kPRA0W1kECg). The idea is his. The code, the look and the sound here are new.
 
-## Six pictures of the same sort
+## Explain mode
 
-![Heap sort as bars, dots, shades, spiral, ring and threads](looks.jpg)
+![Quick sort in explain mode: eight numbered bars, the pseudocode with one line lit up, and a list of the steps](explain.jpg)
+
+For anyone learning how these work. **Explain** takes a short list and goes slowly. Each step gets a plain sentence with the actual numbers, such as "44 is smaller than 81, so it has to move back", and the line of pseudocode it belongs to lights up. The part of the list that isn't being looked at is darker.
+
+- **Step** and the arrow keys go forwards and back one step at a time.
+- **All steps** opens a list of every step with its explanation. Click one to go there.
+- It works for all fifteen algorithms, in every picture and in a race.
+
+The pieces are smaller here than otherwise, so that a short list shows every part of an algorithm: Introsort leaves pieces of four to insertion sort instead of 16, Timsort's stretches are shorter, and the radix sorts use ordinary base 10. Introsort's fallback to heap sort is the one line that never gets its turn with so few numbers.
+
+## Three pictures of the same sort
+
+![Heap sort as bars, spiral and threads](looks.jpg)
 
 - **Bars:** every number is a bar, as in the video.
-- **Dots:** a cloud that gathers into a line.
-- **Shades:** no heights, only darker and brighter.
 - **Spiral:** the bars go round in a circle, and wind up into a shell.
-- **Ring:** the further a number is from the one that belongs in its place, the closer it is to the middle. A sorted list is a circle.
-- **Threads:** the path of every number through the whole sort, with time from left to right. Clearest with 128 numbers or fewer.
+- **Threads:** the path of every number through the whole sort, with time from left to right. Clearest with 64 numbers or fewer.
 
 You can switch in the middle of a sort.
 
@@ -28,10 +37,10 @@ You can switch in the middle of a sort.
 - **Pick the starting list:** Random, Nearly sorted, Reversed, Few values, or the **Best case** and **Worst case** for the chosen algorithm. Press a list again for another one of its kind.
 - **Race** runs two algorithms side by side at the same number of steps per second. With best and worst case, each side gets its own list.
 - **Play all** goes through all fifteen, one after the other.
-- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys. Easiest to follow with 8 or 16 numbers.
+- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys.
 - **Speed** goes from 1/16 to 8 times. A click on the number beside it goes back to normal.
 - The long bar goes back and forth through the sort. A click on the picture, or the space key, pauses.
-- **Copy link** keeps the algorithms, the list, how many numbers there are and the picture.
+- **Copy link** keeps the algorithms, the list, how many numbers there are, the picture and explain mode.
 - The small *i* says in a few words how an algorithm works, and why its best or worst case is what it is.
 
 ## The algorithms and their worst cases
@@ -64,7 +73,7 @@ The video plays `std::stable_sort` where this has Timsort. Both merge stretches 
 - **reads and writes:** how often it read or wrote a number in the list. A swap is two of each. Room outside the list, which merge sort and the radix sorts use, isn't counted.
 - **in place:** numbers that will not change any more
 
-On its own, Bogosort gets five numbers. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
+On its own, Bogosort gets five numbers, or four in explain mode. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
 
 ## How it works
 
@@ -72,14 +81,14 @@ Plain JavaScript and WebGL 2. No libraries, no framework, no build step. A sort 
 
 | File | What is in it |
 | --- | --- |
-| `sorts.js` | The algorithms and the log |
+| `sorts.js` | The algorithms, their pseudocode and sentences, and the log |
 | `lists.js` | The starting lists, with the best and worst cases |
-| `looks.js` | The six pictures: where each number goes |
+| `looks.js` | The three pictures: where each number goes |
 | `picture.js` | The WebGL drawing |
 | `sound.js` | The notes |
 | `app.js` | Controls, clock and links |
 | `tools/` | Checks the algorithms, tests the page, takes pictures and films |
 
-Run it locally with any web server, for example `npx serve`. `npm run check` sorts thousands of lists with every algorithm and checks the result, the log and counts known from textbooks. `tools/hands.mjs` clicks through the page in a real browser (needs `npm i --no-save puppeteer-core`).
+Run it locally with any web server, for example `npx serve`. `npm run check` sorts thousands of lists with every algorithm and checks the result, the log and counts known from textbooks. It also reads every sentence of explain mode and checks that what it says about the numbers is true. `tools/hands.mjs` clicks through the page in a real browser (needs `npm i --no-save puppeteer-core`).
 
 After changing the code, run `node tools/stamp.mjs` before pushing, so that visitors get the new version instead of an old copy.

@@ -6,15 +6,19 @@ export const inOrder = (a) => { for (let i = 1; i < a.length; i++) if (a[i] < a[
 const swap = (a, i, j) => { const x = a[i]; a[i] = a[j]; a[j] = x; }, up = (n) => Int32Array.from({ length: n }, (_, i) => i);
 function mix(a, random) { let tries = 0; do for (let i = a.length - 1; i > 0; i--) swap(a, i, Math.floor(random() * (i + 1))); while (inOrder(a) && tries++ < 50); return a; }
 
-// best and worst depend on the algorithm, the others don't.
-export function makeList(order, n, seed, alg) {
+// best and worst depend on the algorithm, the others don't. With teach they fit the smaller pieces that explain mode works with.
+export function makeList(order, n, seed, alg, teach) {
+  if (teach) { const run = alg.run; alg = { ...alg, teach, run: (s, random) => { s.small = 4; s.run = 5; run(s, random); } }; }
   const random = dice(seed), a = up(n);
   if (order === "best") return best(alg, n, seed); if (order === "worst") return worst(alg, n, seed);
   if (order === "reversed") return a.reverse();
   if (order === "nearly") { const far = Math.max(1, n >> 4); do for (let k = Math.ceil(n / 10); k--;) { const i = Math.floor(random() * (n - far)); swap(a, i, i + 1 + Math.floor(random() * far)); } while (inOrder(a)); return a; }
-  if (order === "few") { const kinds = Math.min(6, n - 1); for (let i = 0; i < n; i++) a[i] = Math.round((Math.floor(i * kinds / n) + 1) / kinds * (n - 1)); }
+  if (order === "few") { const kinds = Math.min(6, Math.max(2, n >> 1)); for (let i = 0; i < n; i++) a[i] = Math.round((Math.floor(i * kinds / n) + 1) / kinds * (n - 1)); }
   return mix(a, random);
 }
+
+// Numbers with two digits for explain mode, which are easier to tell apart. Their order stays the same.
+export function twoDigits(list, seed) { const random = dice(seed), n = list.length, real = Array.from({ length: n }, (_, i) => 10 + Math.floor((i + random() * .8) * 90 / n)); return list.map((x) => real[x]); }
 
 // ---------- how many steps an algorithm needs, without writing them down ----------
 class Counter extends List { constructor(values) { super(values, Infinity, 0); } log() { this.total++; } }
@@ -36,7 +40,7 @@ function hard(alg, n, seed, any) {
     case "selection": return up(n).map((x) => (x + 1) % n);                     // every round has to swap
     case "quick": case "intro": return most(alg, [foe(alg, n), any]);
     case "merge": return unmerge(n, 1);
-    case "tim": { let run = n; while (run >= 32) run >>= 1; return most(alg, [unmerge(n, run), any]); }
+    case "tim": { let run = n; while (run >= (alg.teach ? 5 : 32)) run >>= 1; return most(alg, [unmerge(n, run), any]); }
     case "heap": return most(alg, [unheap(n), up(n), any]);
     case "shell": case "bitonic": return hunt(alg, [foe(alg, n), up(n).reverse(), any], seed);
     default: return any;                                                        // a radix sort takes the same steps for every list

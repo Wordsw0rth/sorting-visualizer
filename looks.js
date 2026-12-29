@@ -1,11 +1,12 @@
 // The different pictures of the same sort. Each one says where a number goes:
 //   shape     what is drawn for every number: BOX, DOT or WEDGE
-//   at(i, slide, v, want)   its place, in real pixels: i is its place in the list, slide how far it still has to slide there,
-//                           v how large it is (0 to 1) and want how large the number is that belongs there
-//   tip(i, v)               where the line passes once the list is sorted
+//   at(i, slide, v, part)      its place, in real pixels: i is its place in the list, slide how far it still has to slide there,
+//                              v how large it is (0 to 1) and part how much of the sort is done (0 to 1)
+//   tip(i, v)                  where the line passes once the list is sorted
+//   word(i, slide, v, part)    where to write the number in explain mode
 import { player, advance } from "./sorts.js";
 export const BOX = 0, DOT = 1, WEDGE = 2;
-export const LOOKS = [["bars", "Bars"], ["dots", "Dots"], ["shades", "Shades"], ["spiral", "Spiral"], ["ring", "Ring"], ["threads", "Threads"]];
+export const LOOKS = [["bars", "Bars"], ["spiral", "Spiral"], ["threads", "Threads"]];
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // Columns from left to right, with bars of whole pixels where they are thin, so that they are equally wide.
@@ -13,47 +14,35 @@ function columns(w, px, n) {
   const room = w - 2 * Math.round(Math.min(20 * px, w * .03)); let pitch = room / n; if (pitch >= 1 && pitch < 14) { const even = Math.floor(pitch); if (even * n > room * .84) pitch = even; }
   return { pitch, left: Math.round((w - pitch * n) / 2), gap: pitch < 3 ? 0 : pitch < 7 ? 1 : Math.round(pitch * .16) };
 }
-const above = (h, px) => h - Math.round(Math.max(26 * px, h * .07));      // the tallest number leaves some room at the top
 
 const make = {
-  bars(w, h, px, n) {
-    const { pitch, left, gap } = columns(w, px, n), tall = above(h, px), home = (i) => left + Math.round(i * pitch), wide = (i) => Math.max(1, home(i + 1) - home(i) - gap), high = (v) => Math.max(3 * px, v * tall);
-    return { shape: BOX, tone: 0, at: (i, slide, v) => [home(i) + slide * pitch, wide(i), high(v)], tip: (i, v) => [home(i) + wide(i) / 2, h - high(v)] };
+  bars(w, h, px, n, words) {
+    const lift = words ? 40 * px : 0, { pitch, left, gap } = columns(w, px, n), tall = h - lift - Math.round(Math.max((words ? 34 : 26) * px, h * .07)), home = (i) => left + Math.round(i * pitch), wide = (i) => Math.max(1, home(i + 1) - home(i) - gap), high = (v) => Math.max(3 * px, v * tall), mid = (i) => home(i) + wide(i) / 2;      // the tallest number leaves some room at the top
+    return { shape: BOX, lift, at: (i, slide, v) => [home(i) + slide * pitch, wide(i), high(v)], tip: (i, v) => [mid(i), h - lift - high(v)], word: (i, slide, v) => [mid(i) + slide * pitch, h - lift - high(v) - 13 * px], under: (i) => [mid(i), h - lift + 11 * px] };
   },
-  dots(w, h, px, n) {
-    const { pitch, left } = columns(w, px, n), size = clamp(pitch * .5, 1.9 * px, 9 * px), tall = above(h, px) - 2 * size, x = (i) => left + (i + .5) * pitch, y = (v) => h - size * 1.6 - v * tall;
-    return { shape: DOT, tone: 2, at: (i, slide, v) => [x(i + slide), y(v), size], tip: (i, v) => [x(i), y(v)] };
-  },
-  // No heights: a number is only darker or brighter.
-  shades(w, h, px, n) { const { pitch, left } = columns(w, px, n), home = (i) => left + Math.round(i * pitch), high = Math.round(h * .86); return { shape: BOX, tone: 1, soft: .55, lift: Math.round(h * .07), at: (i, slide) => [home(i) + slide * pitch, home(i + 1) - home(i), high], tip: null }; },
-  spiral(w, h, px, n) {
-    const most = Math.min(w, h) * .46, inner = most * .1, turn = (i) => (i + .5) / n * 2 * Math.PI - Math.PI / 2, far = (v) => inner + v * (most - inner), mid = [w / 2, h / 2];
-    return { shape: WEDGE, tone: 0, curved: true, mid, inner, at: (i, slide, v) => [turn(i + slide), Math.PI / n, far(v)], tip: (i, v) => [mid[0] + Math.cos(turn(i)) * far(v), mid[1] + Math.sin(turn(i)) * far(v)] };
-  },
-  // The further a number is from the one that belongs in its place, the closer it is to the middle.
-  ring(w, h, px, n) {
-    const most = Math.min(w, h) * .44, size = clamp(most * 2 * Math.PI / n * .36, 1.7 * px, 9 * px), turn = (i) => (i + .5) / n * 2 * Math.PI - Math.PI / 2, place = (i, r) => [w / 2 + Math.cos(turn(i)) * r, h / 2 + Math.sin(turn(i)) * r];
-    return { shape: DOT, tone: 2, curved: true, closed: true, at: (i, slide, v, want) => [...place(i + slide, most * (1 - .96 * Math.abs(v - want))), size], tip: (i) => place(i, most) };
+  spiral(w, h, px, n, words) {
+    const most = Math.min(w, h) * .46 - (words ? 22 * px : 0), inner = most * .1, turn = (i) => (i + .5) / n * 2 * Math.PI - Math.PI / 2, far = (v) => inner + v * (most - inner), mid = [w / 2, h / 2], place = (i, r) => [mid[0] + Math.cos(turn(i)) * r, mid[1] + Math.sin(turn(i)) * r];
+    return { shape: WEDGE, curved: true, mid, inner, at: (i, slide, v) => [turn(i + slide), Math.PI / n, far(v)], tip: (i, v) => place(i, far(v)), word: (i, slide, v) => place(i + slide, far(v) + 16 * px) };
   },
   // Time runs from left to right. The dots are the list as it is now, the threads are where every number has been.
-  threads(w, h, px, n) {
-    const edge = Math.round(Math.min(20 * px, w * .03)), size = clamp(h * .9 / n * .36, 1.2 * px, 6 * px), tall = h * .9, y = (i) => h * .95 - (i + .5) / n * tall, x = (part) => edge + size + part * (w - 2 * (edge + size));
-    return { shape: DOT, tone: 2, threads: true, x, y, wide: x(1) - x(0), step: tall / n, at: (i, slide, v, want, part) => [x(part), y(i + slide), size], tip: null };
+  threads(w, h, px, n, words) {
+    const edge = Math.round(Math.min(20 * px, w * .03)), size = clamp(h * .9 / n * .36, 1.2 * px, 7.5 * px), tall = h * .9, y = (i) => h * .95 - (i + .5) / n * tall, x = (part) => edge + size + part * (w - 2 * (edge + size) - (words ? 78 * px : 0));
+    return { shape: DOT, threads: true, x, y, wide: x(1) - x(0), step: tall / n, at: (i, slide, v, part) => [x(part), y(i + slide), size], tip: null, beside: true, word: (i, slide, v, part) => [x(part) + size + 8 * px, y(i + slide)] };
   },
 };
 export const look = (id, ...args) => make[id](...args);
 
 // Where the finished line goes: a point for every number, and more in between on a curve, so that it is round with few numbers too.
 export function outline(how, values) {
-  const n = values.length, more = how.curved ? Math.max(1, Math.ceil(96 / n)) : 1, out = [], last = how.closed ? n : n - 1;
-  for (let k = 0; k <= last * more; k++) { const i = Math.floor(k / more), part = k / more - i, v = values[i % n]; out.push(...how.tip(i + part, v + ((values[(i + 1) % n] ?? v) - v) * part)); } return new Float32Array(out);
+  const n = values.length, more = how.curved ? Math.max(1, Math.ceil(96 / n)) : 1, out = [], last = n - 1;
+  for (let k = 0; k <= last * more; k++) { const i = Math.floor(k / more), part = k / more - i, v = values[i]; out.push(...how.tip(i + part, v + ((values[i + 1] ?? v) - v) * part)); } return new Float32Array(out);
 }
 
 // The way of every number through the sort, as pieces of line: from and to (time, place), how large it is, and when it is home for good.
 // Time is counted in columns, as there are far more steps than there is room for.
-export function weave(log) {
+export function weave(log, tall = (x) => (x + 1) / log.n) {
   const n = log.n, C = Math.max(1, Math.min(log.total, n > 512 ? 200 : n > 128 ? 260 : 320)), p = player(log), number = log.start.slice(), was = Int32Array.from({ length: n }, (_, i) => i), now = was.slice(), since = new Int32Array(n), out = [], whose = [];
-  const add = (k, ...piece) => { out.push(...piece, (number[k] + 1) / n, 0); whose.push(k); };
+  const add = (k, ...piece) => { out.push(...piece, tall(number[k]), 0); whose.push(k); };
   // Equal numbers can't be told apart, so one stays put if its place still holds the same number, and the others move as little as possible.
   // While a merge copies its result back, some numbers are missing for a moment: they stay where they were too.
   const find = () => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sorting visualizer</title>
-<meta name="claude:search" content="An interactive visualizer of fifteen sorting algorithms, from quick sort and merge sort to Bogosort. Every step makes a soft note, and the numbers can be shown as bars, dots, shades, a spiral, a ring or threads. You pick an algorithm and a starting list, such as random, reversed or the worst case for that algorithm, and watch the numbers fall into place, or race two of them side by side. Dark grey picture, one bright colour per algorithm. Also a sort animation or sorting sounds demo.">
+<meta name="claude:search" content="An interactive visualizer of fifteen sorting algorithms, from quick sort and merge sort to Bogosort. Every step makes a soft note, and the numbers can be shown as bars, a spiral or threads. An explain mode for learners says in plain words what each step does and why, next to the pseudocode. You pick an algorithm and a starting list, such as random, reversed or the worst case for that algorithm, and watch the numbers fall into place, or race two of them side by side. Dark grey picture, one bright colour per algorithm. Also a sort animation or sorting sounds demo.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Watch and hear fifteen sorting algorithms put numbers in order, on random lists and on their own worst case.">
 <meta property="og:type" content="website">
@@ -19,7 +19,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101113'/%3E%3Cpath d='M8 26v-5M13.3 26V11M18.7 26V16M24 26V6' fill='none' stroke='%2319e3ff' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=bfd06bee">
+<link rel="stylesheet" href="style.css?v=985466a1">
 </head>
 <body>
 <main id="main">
@@ -32,6 +32,7 @@
       <div id="kind"><select id="size" aria-label="How many numbers"></select><select id="look" aria-label="Picture"></select></div>
     </div>
     <div class="how">
+      <button id="explain" aria-pressed="false" title="Slowly, with a few numbers and a sentence for every step">Explain</button>
       <button id="race" aria-pressed="false" title="Two algorithms side by side">Race</button>
       <button id="tour" aria-pressed="false" title="All fifteen, one after the other">Play all</button>
       <button id="link">Copy link</button>
@@ -48,7 +49,7 @@
     </div>
   </footer>
 </main>
-<script type="importmap">{"imports":{"./sorts.js":"./sorts.js?v=72ca3e1e","./lists.js":"./lists.js?v=cb0e8f08","./looks.js":"./looks.js?v=3510e8e0","./picture.js":"./picture.js?v=17905ef4","./sound.js":"./sound.js?v=3240c1ad"}}</script>
-<script type="module" src="app.js?v=03dac489"></script>
+<script type="importmap">{"imports":{"./sorts.js":"./sorts.js?v=e1dfd5d9","./lists.js":"./lists.js?v=d89cf147","./looks.js":"./looks.js?v=18aad185","./picture.js":"./picture.js?v=43279419","./sound.js":"./sound.js?v=3240c1ad"}}</script>
+<script type="module" src="app.js?v=a8dfe858"></script>
 </body>
 </html>

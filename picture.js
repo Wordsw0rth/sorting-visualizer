@@ -16,19 +16,18 @@ void main() {
   vAt = dir * (aCorner.y > 0. ? (aPlace.z + halo) / cos(aPlace.y) : max(0., uInner - halo)) + side * halo; gl_Position = screen(uMid + vAt);
 }`, `#version 300 es
 precision highp float; precision highp int;
-in vec2 vAt; flat in vec4 vPlace; flat in vec3 vLook; out vec4 o; uniform vec3 uColour; uniform float uPx, uDim, uInner, uGap; uniform int uPass, uShape, uTone;
+in vec2 vAt; flat in vec4 vPlace; flat in vec3 vLook; out vec4 o; uniform vec3 uColour; uniform float uPx, uDim, uInner, uGap; uniform int uPass, uShape;
 void main() {
   float d, up = 1., v = vPlace.w;
-  if (uShape == 0) { vec2 h = vPlace.yz * .5; float r = uTone == 1 ? 0. : min(3. * uPx, h.x * .45); vec2 q = abs(vAt) - h + r; d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; up = .5 - vAt.y / vPlace.z; }
+  if (uShape == 0) { vec2 h = vPlace.yz * .5; float r = min(3. * uPx, h.x * .45); vec2 q = abs(vAt) - h + r; d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; up = .5 - vAt.y / vPlace.z; }
   else if (uShape == 1) d = length(vAt) - vPlace.z;
   else { float l = length(vAt), a = atan(vAt.y, vAt.x) - vPlace.x; a = abs(mod(a + 3.14159265, 6.2831853) - 3.14159265); d = max(max(l - vPlace.z, uInner - l), l * sin(min(a - vPlace.y, 1.5)) + min(uGap, l * vPlace.y * .16)); up = l / vPlace.z; }
-  vec3 hot = mix(uColour, vec3(1.), (.12 + .7 * vLook.y) * vLook.x);      // cools down through the pure colour
+  vec3 hot = mix(uColour, vec3(1.), (.12 + .7 * vLook.y) * max(vLook.x, 0.));      // cools down through the pure colour
   if (uPass == 1) { d = max(d, 0.); o = vec4(uColour * exp(-d * d / (22. * uPx * uPx)) * .42 * vLook.x, 1.); return; }
   float g = .17 + .13 * v; vec3 own = uColour * (.5 + .3 * v);
-  if (uTone == 1) { g = .075 + .4 * v; own = mix(uColour * (.1 + .9 * min(v / .7, 1.)), vec3(1.), max(0., v - .7) * 1.9); }
-  if (uTone == 2) { g = .3 + .12 * v; own = uColour * .88; }
-  vec3 c = mix(vec3(g, g * 1.02, g * 1.06), own * uDim, vLook.z) * (uTone == 0 ? mix(.62, 1., clamp(up, 0., 1.)) : 1.);
-  o = vec4(mix(c, hot, min(vLook.x, 1.)), clamp(.5 - d, 0., 1.));
+  if (uShape == 1) { g = .3 + .12 * v; own = uColour * .88; }
+  vec3 c = mix(vec3(g, g * 1.02, g * 1.06), own * uDim, vLook.z) * mix(.62, 1., clamp(up, 0., 1.)) * (1. + min(vLook.x, 0.));      // less than no heat: outside the part it works on
+  o = vec4(mix(c, hot, clamp(vLook.x, 0., 1.)), clamp(.5 - d, 0., 1.));
 }`];
 // The line along the tips once the numbers are in order: it runs from the first to the last, then keeps pulsing.
 const LINE = [HEAD + `in vec2 aCorner; in vec4 aSeg; in vec2 aRun; out float vAcross, vAlong, vLong, vRun;
@@ -51,9 +50,9 @@ void main() {
 precision highp float; precision highp int;
 in float vAcross, vTime; flat in vec2 vMore; out vec4 o; uniform vec3 uColour; uniform float uHalf, uNow, uLong, uAge, uDim, uCalm, uFade;
 void main() {
-  if (vTime > uNow) discard; float v = vMore.x, g = .12 + .3 * v * v, back = (uNow - vTime) / uLong, front = uAge > 0. ? 0. : exp(-back * 28.);
+  if (vTime > uNow) discard; float v = vMore.x, g = .13 + .2 * v * v, back = (uNow - vTime) / uLong, front = uAge > 0. ? 0. : exp(-back * 28.);
   float run = uAge > 0. ? uCalm * pow(.5 + .5 * cos(6.2832 * (vTime / uLong - uAge * .55)), 24.) * smoothstep(.1, .8, uAge) : 0.;
-  vec3 c = mix(vec3(g, g * 1.02, g * 1.06) + uColour * front * .3, uColour * (.24 + .7 * v) * uDim + uColour * front * .3, step(vMore.y, vTime));
+  vec3 c = mix(vec3(g, g * 1.02, g * 1.06) + uColour * front * .3, uColour * (.42 + .53 * v) * uDim + uColour * front * .3, step(vMore.y, vTime));
   c = mix(c, mix(uColour, vec3(1.), .5), run * .45); o = vec4(c * clamp(uHalf - abs(vAcross) + .5, 0., 1.) * uFade, 1.);
 }`];
 
@@ -83,11 +82,12 @@ export function createPicture(canvas) {
       gl.viewport(left, low, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(left, low, w, h); gl.clearColor(.062, .066, .073, 1); gl.clear(gl.COLOR_BUFFER_BIT); if (!n) return;
       const use = (s) => { gl.useProgram(s.p); gl.uniform2f(s.u.uSize, w, h); gl.uniform1f(s.u.uPx, px); gl.uniform3fv(s.u.uColour, colour); }; gl.enable(gl.BLEND);
       if (weave) {
-        const s = woven[side], half = Math.max(.5, Math.min(1.1 * px, look.step * .3)); if (s.of !== weave) { s.of = weave; s.fill(weave.pieces); }
+        const s = woven[side], half = Math.max(.5, Math.min(look.step * .3, px + look.step * .045, 3.2 * px));      // the fewer threads, the thicker they are
+        if (s.of !== weave) { s.of = weave; s.fill(weave.pieces); }
         use(s); gl.uniform4f(s.u.uFit, look.x(0), look.y(0), look.wide / weave.columns, -look.step); gl.uniform1f(s.u.uHalf, half); gl.uniform1f(s.u.uFade, Math.min(1, .55 + .15 * look.step / px)); gl.uniform1f(s.u.uNow, now); gl.uniform1f(s.u.uLong, weave.columns); gl.uniform1f(s.u.uAge, age); gl.uniform1f(s.u.uDim, dim); gl.uniform1f(s.u.uCalm, calm ? 0 : 1); gl.blendEquation(gl.MAX); s.draw(weave.pieces.length / 6);
       }
-      use(shape); const u = shape.u; gl.uniform1f(u.uDim, dim); gl.uniform1i(u.uShape, look.shape); gl.uniform1i(u.uTone, look.tone); gl.uniform2f(u.uMid, ...(look.mid ?? [0, 0])); gl.uniform1f(u.uInner, look.inner ?? 0); gl.uniform1f(u.uLift, look.lift ?? 0); gl.uniform1f(u.uGap, look.shape === 2 && n <= 256 ? .5 * px : 0);
-      shape.fill(data); gl.blendEquation(gl.FUNC_ADD); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); gl.uniform1i(u.uPass, 0); shape.draw(n); if (look.tone !== 1) { gl.blendEquation(gl.MAX); gl.uniform1i(u.uPass, 1); shape.draw(n); }
+      use(shape); const u = shape.u; gl.uniform1f(u.uDim, dim); gl.uniform1i(u.uShape, look.shape); gl.uniform2f(u.uMid, ...(look.mid ?? [0, 0])); gl.uniform1f(u.uInner, look.inner ?? 0); gl.uniform1f(u.uLift, look.lift ?? 0); gl.uniform1f(u.uGap, look.shape === 2 && n <= 256 ? .5 * px : 0);
+      shape.fill(data); gl.blendEquation(gl.FUNC_ADD); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); gl.uniform1i(u.uPass, 0); shape.draw(n); gl.blendEquation(gl.MAX); gl.uniform1i(u.uPass, 1); shape.draw(n);
       if (tips && age > 0) {
         const m = tips.length / 2 - 1, seg = new Float32Array(m * 6); for (let i = 0; i < m; i++) seg.set([tips[i * 2], tips[i * 2 + 1], tips[i * 2 + 2], tips[i * 2 + 3], i / m, (i + 1) / m], i * 6);
         use(line); gl.uniform1f(line.u.uAge, age); gl.uniform1f(line.u.uDraw, long); gl.uniform1f(line.u.uCalm, calm ? 0 : 1); line.fill(seg); gl.blendEquation(gl.MAX); line.draw(m);

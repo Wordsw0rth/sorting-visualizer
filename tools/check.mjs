@@ -1,5 +1,5 @@
 // Sorts many lists with every algorithm and checks the result, the log and the counts: node tools/check.mjs
-import { ALGORITHMS, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, inOrder, steps } from "../lists.js"; import { weave } from "../looks.js";
+import { ALGORITHMS, SWAP, NOTE, record, player, advance, rewind } from "../sorts.js"; import { ORDERS, makeList, twoDigits, inOrder, steps } from "../lists.js"; import { weave } from "../looks.js";
 let bad = 0, runs = 0; const fail = (...s) => { bad++; console.log("FAIL", ...s); }, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.few ? [2, 3, 5, 6] : [2, 3, 5, 7, 16, 17, 33, 64, 100, 128, 256, 333].concat(order === "worst" ? 1024 : [])) for (const seed of n > 200 ? [1] : [1, 2, 3, 4]) {
   const list = makeList(order, n, seed, alg), log = record(alg, list, seed), name = `${alg.id} ${order} ${n} ${seed}`; runs++;
@@ -14,6 +14,25 @@ for (const alg of ALGORITHMS) for (const [order] of ORDERS) for (const n of alg.
   }
   if (alg.id.startsWith("radix") !== (log.comparisons === 0)) fail(name, "comparisons", log.comparisons);
 }
+// Explain mode: what it says about the numbers is true, every line of the code gets its turn, and a number called finished is.
+let told = 0; for (const alg of ALGORITHMS) {
+  const used = new Set();
+  for (const [order] of ORDERS) for (const n of alg.few ? [4, 5] : [4, 8, 12, 16]) for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const list = twoDigits(makeList(order, n, seed, alg, true), seed), log = record(alg, list, seed, undefined, true), name = `explained ${alg.id} ${order} ${n} ${seed}`, p = player(log); runs++;
+    if (!log.sorted || !inOrder(log.end) || log.notes.length !== log.total || list.some((x) => x < 10 || x > 99)) fail(name, "isn't right");
+    for (let t = 0; t < log.total; t++) {
+      const { text, line, marks, span } = log.notes[t] ?? {}, wrong = (why) => fail(name, t, why, text); told++; if (!text || /undefined|NaN|null/.test(text) || !alg.code[line] || !span) { wrong("no sentence"); break; } used.add(line);
+      if (text.length > 125) wrong("too long");
+      for (const [, x, no, w, y] of text.matchAll(/(\d+) is (not )?(smaller|larger) than (?:its child |the pivot )?(\d+)/g)) if ((w === "smaller" ? +x < +y : +x > +y) === !!no) wrong("not true");
+      if (log.kind[t] === SWAP) { const a = p.a[log.i[t]], b = p.a[log.j[t]]; if (/into place|end of the heap/.test(text) ? !text.includes(a) && !text.includes(b) : !text.includes(a) || !text.includes(b)) wrong("another swap"); if (log.i[t] < span[0] || log.i[t] >= span[1]) wrong("outside its part"); }
+      else if (log.kind[t] !== NOTE && /Swap \d/.test(text)) wrong("no swap here");
+      advance(p, t + 1); for (let i = 0; i < n; i++) if (log.settled[i] <= t + 1 && p.a[i] !== log.end[i]) { wrong("finished too early"); break; }
+    }
+    if (log.settled.some((t) => t > log.total)) fail(name, "never finished");
+  }
+  const never = alg.code.filter((_, i) => !used.has(i)); if (never.length) console.log(alg.id, "never lights up:", never.map((l) => l.trim()).join(" | "));
+}
+console.log(told, "sentences read");
 // Counts known from the textbooks.
 const c = (id, order, n) => record(ALGORITHMS.find((a) => a.id === id), makeList(order, n, 1)).comparisons, is = (what, a, b) => { if (a !== b) fail(what, a, "instead of", b); };
 is("selection", c("selection", "shuffled", 100), 4950); is("insertion, reversed", c("insertion", "reversed", 100), 4950); is("bubble, reversed", c("bubble", "reversed", 100), 4950); is("merge, reversed, 64", c("merge", "reversed", 64), 192); is("bitonic, 256", c("bitonic", "shuffled", 256), 4608);

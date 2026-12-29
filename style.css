@@ -26,6 +26,16 @@ main{height:100%;position:relative;display:flex;flex-direction:column}
 .about p+p{margin-top:5px}.about .gives{color:var(--c)}.about .case{color:var(--dim)}
 .stats{min-height:20px;display:flex;gap:18px;color:var(--dim);font-size:15px;white-space:nowrap}
 .stats .comparisons{color:var(--ink);min-width:150px;text-align:right}
+.view{container:view/inline-size}.body{flex:1;display:flex;flex-direction:column;min-height:0}
+.area canvas{position:absolute;inset:0;width:100%;height:100%}
+.lesson{padding:12px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}.lesson[hidden]{display:none}
+.told{font-size:18px;line-height:1.4;min-height:5.6em;text-wrap:pretty}
+.every{padding:0 8px}
+.steps{position:absolute;inset:0;margin:0;padding:8px 14px 8px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#33363c transparent;list-style:none;counter-reset:step;background:var(--bg);font-size:15px;line-height:1.35;color:var(--dim)}.steps[hidden]{display:none}.lesson{position:relative}
+.steps li{counter-increment:step;position:relative;padding:5px 0 5px 54px;border-left:2px solid transparent;cursor:pointer}.steps li::before{content:counter(step);position:absolute;left:0;width:42px;text-align:right;color:#777b84}
+.steps .now{color:var(--ink);border-color:var(--c)}.steps .now::before{color:var(--c)}@media (hover:hover){.steps li:hover{color:var(--ink)}}
+.code{font-size:15px;line-height:1.5;color:#777b84}.code p{padding:1px 0 1px calc(10px + var(--in)*8px);border-left:2px solid transparent}.race .code{min-height:11.5em}.code .now{color:var(--c);border-color:var(--c)}
+@container view (min-width:760px){@media(min-height:561px){.all .told{display:none!important}.all .steps{position:relative;inset:auto;flex:1;min-height:0;margin:0 -20px -14px;border-top:1px solid var(--line)}}.body{flex-direction:row}.lesson{width:380px;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:14px}.told{min-height:7em;display:flex;flex-direction:column;justify-content:flex-end}}
 .area{flex:1;position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #wait{position:absolute;left:0;right:0;top:46%;text-align:center;padding:0 20px;color:var(--dim);pointer-events:none}
 
@@ -62,3 +72,6 @@ input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(
 @media(max-width:480px){.accesses{display:none}}
 @media(max-width:380px){footer button{padding:0 5px}}
 @media(max-width:760px) and (orientation:portrait){#views{grid-auto-flow:row;grid-auto-rows:minmax(0,1fr)}.view+.view{border-left:0}}
+@media(max-width:700px){.lesson{padding:8px 15px}.told{font-size:15px;min-height:4.2em}.code{font-size:13.5px;line-height:1.35}}
+@media(max-height:560px){.body{flex-direction:row}.lesson{width:42%;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:4px 12px}.told{font-size:14.5px;line-height:1.3;min-height:0}.code{font-size:12.5px;line-height:1.25}}
+@media(max-width:760px),(max-height:640px){.race .code{display:none}}
