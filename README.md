@@ -90,6 +90,6 @@ Plain JavaScript and WebGL 2. No libraries, no framework, no build step. A sort 
 | `app.js` | Controls, clock and links |
 | `tools/` | Checks the algorithms, tests the page, takes pictures and films |
 
-Run it locally with any web server, for example `npx serve`. `npm run check` sorts thousands of lists with every algorithm and checks the result, the log and counts known from textbooks. It also reads every sentence of explain mode and checks that what it says about the numbers is true. `tools/thumbnail.mjs` draws the picture for links from five real sorts. `tools/hands.mjs` clicks through the page in a real browser (needs `npm i --no-save puppeteer-core`).
+Run it locally with any web server, for example `npx serve`. `npm run check` sorts thousands of lists with every algorithm and checks the result, the log and counts known from textbooks. It also reads every sentence of explain mode and checks that what it says about the numbers is true. `tools/thumbnail.mjs` draws the picture for links from two real sorts. `tools/hands.mjs` clicks through the page in a real browser (needs `npm i --no-save puppeteer-core`).
 
 After changing the code, run `node tools/stamp.mjs` before pushing, so that visitors get the new version instead of an old copy. The page also checks for a newer version when it opens, and loads it by itself (`tools/fresh.mjs` tests that).
