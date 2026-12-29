@@ -8,7 +8,7 @@ Watch and hear fifteen sorting algorithms put numbers in order.
 
 Numbers are grey until they reach the place where they will stay, and then they get the algorithm's colour. The ones it is working on glow, and each touch makes a soft note: low for a small number, high for a large one.
 
-It is modelled on Timo Bingmann's video [15 Sorting Algorithms in 6 Minutes](https://www.youtube.com/watch?v=kPRA0W1kECg). The idea is his. The code, the look and the sound here are new.
+I was inspired by Timo Bingmann's video [15 Sorting Algorithms in 6 Minutes](https://www.youtube.com/watch?v=kPRA0W1kECg). The code, the look and the sound here are new.
 
 ## Explain mode
 

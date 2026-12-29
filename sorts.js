@@ -202,7 +202,7 @@ function bogo(s, random) {
   while (!sorted()) { s.note?.(1, "Shuffle everything and hope for the best."); for (let i = s.n - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); s.tell?.(1, `Shuffle: ${a[i]} and ${a[j]} change places.`); s.swap(i, j); } }
 }
 
-// The order is the one of the video that this is modelled on.
+// The order is the one of the video that inspired this.
 export const ALGORITHMS = [
   { id: "selection", name: "Selection sort", colour: "#ff3b3b", about: "Looks through everything that is left for the smallest number, and puts it next.", use: "short lists where writing is slow or wears something out: it swaps at most once per place.", gives: "Always n², even if the list is sorted already.", best: "sorted already. It makes every comparison anyway.", worst: "every round has to swap. The comparisons never change.",
     code: ["for every place, from the left:", "  take the number there as the smallest", "  look at every number after it:", "    if it is smaller, it is the new smallest", "  swap the smallest into the place"], run: selection },
