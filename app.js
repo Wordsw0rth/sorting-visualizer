@@ -105,7 +105,7 @@ const say = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 function step(dt) {
   if (pressed) { pressed.t += dt; while (pressed.t > .35) { pressed.t -= 1 / (10 * speed); pressed.ran = true; next(); } }
   if (playing) { clock += dt * (clock < finish ? speed : 1); if (clock > finish + 60) clock -= 20 / .55; }      // the pulse goes on until something new starts; .55 is its beat in bars.js
-  if (playing || clock) welcome.hidden = true;
+  if (!started && (playing || clock)) { started = true; greet(false); }
   if (playing && tour && clock > finish + REST) return onward();
   const on = shown(), moving = on.some((v) => v.dx?.some((x) => x) || v.dy?.some((x) => x) || (teach && v.log && v.part !== v.play.at / Math.max(1, v.log.total)));
   if (!on[0].log || (!dirty && !playing && !moving)) return sound?.play(on.map(() => null), sound.now?.()); dirty = false;
@@ -123,11 +123,15 @@ let last = 0, skip = false; const frame = (t) => { if (playing && !tour && clock
 // ---------- controls ----------
 function toggle() { if (clock >= finish) begin(true); else playing = !playing; single = false; dirty = true; }
 $("play").onclick = toggle;
-// Nothing runs until the visitor starts it. The first time, a small window says what this is, and it goes away with the first thing that moves the sort.
-// The browser remembers that it was shown, so it never comes back there.
-const welcome = $("welcome"), SHOWN = "sorting-visualizer-welcome";
-const greet = () => { try { if (localStorage.getItem(SHOWN)) return; localStorage.setItem(SHOWN, "yes"); } catch {} welcome.hidden = false; $("start").focus({ preventScroll: true }); };
-$("start").onclick = () => { welcome.hidden = true; if (!playing) toggle(); };
+// Nothing runs until the visitor starts it. On a first visit a small window says what this is, and it goes away with the first thing that moves the sort.
+// The browser remembers that it was closed, so it doesn't come back by itself. The Info button opens it again, and then it leaves the sort alone.
+const welcome = $("welcome"), CLOSED = "sorting-visualizer-welcome"; let started = false;
+function greet(open) {
+  if (!open && !welcome.hidden) try { localStorage.setItem(CLOSED, "yes"); } catch {}
+  welcome.hidden = !open; $("intro").setAttribute("aria-pressed", open); $("start").textContent = started ? "Close" : "Start"; if (open) $("start").focus({ preventScroll: true });
+}
+const newcomer = () => { try { return !localStorage.getItem(CLOSED); } catch { return true; } };
+$("intro").onclick = () => greet(welcome.hidden); $("start").onclick = () => { const go = !started; greet(false); if (go && !playing) toggle(); };
 function jump(t) { clock = t; for (const v of shown()) { v.jumped = true; v.found = clock >= v.time; } dirty = true; }
 $("seek").addEventListener("input", (e) => { stopTour(); single = false; jump(e.target.value / 1000 * finish); playing = clock >= finish; });
 // Step: a press takes one step, holding it goes on by itself, faster with the speed slider.
@@ -165,7 +169,7 @@ let ctx = null; const wake = () => { if (!loud || !window.AudioContext) return; 
 for (const e of ["pointerup", "keydown"]) addEventListener(e, wake);
 document.addEventListener("visibilitychange", () => { if (ctx) document.hidden ? ctx.suspend() : loud && ctx.resume(); });
 $("sound").setAttribute("aria-pressed", loud); $("sound").onclick = () => { loud = !loud; $("sound").setAttribute("aria-pressed", loud); if (loud) wake(); keep(); };
-addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (e.key === " " && !/^(BUTTON|SELECT)$/.test(tag)) { e.preventDefault(); toggle(); } else if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") { welcome.hidden = true; for (const v of views) explain(v, false); } });
+addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (e.key === " " && !/^(BUTTON|SELECT)$/.test(tag)) { e.preventDefault(); toggle(); } else if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") { greet(false); for (const v of views) explain(v, false); } });
 // The outline that shows where the keyboard is appears only for someone moving around with Tab.
 addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tab"); }, true); addEventListener("pointerdown", () => document.documentElement.classList.remove("tab"), true);
 // The few words on how an algorithm works. Each stays open until its own button is pressed again, so a race can show both.
@@ -193,8 +197,8 @@ function resize() {
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); $("wait").hidden = false; $("wait").textContent = "The graphics stopped. Reload the page to go on."; });
 // Browsers may show a copy of the page that is up to ten minutes old. So it asks for the newest one, and if the stamps in it differ, it loads itself again. Once per version, so it can't go round in circles.
 const stamps = (html) => (html.match(/\w+\.(js|css)\?v=\w+/g) ?? []).join(), here = stamps([...document.querySelectorAll("script,link")].map((e) => e.outerHTML).join());
-if (here) fetch(location.href, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).then((html) => { const newest = stamps(html), tried = sessionStorage.getItem("sorting-visualizer-tried") ?? ""; if (newest && newest !== here && !tried.includes(newest)) { sessionStorage.setItem("sorting-visualizer-tried", tried + newest + " "); if (!welcome.hidden) localStorage.removeItem(SHOWN); location.reload(); } }).catch(() => {});
+if (here) fetch(location.href, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).then((html) => { const newest = stamps(html), tried = sessionStorage.getItem("sorting-visualizer-tried") ?? ""; if (newest && newest !== here && !tried.includes(newest)) { sessionStorage.setItem("sorting-visualizer-tried", tried + newest + " "); location.reload(); } }).catch(() => {});
 // For the tools that test, film and take pictures: manual stops the page's own clock, and step moves it by hand.
 globalThis.sorting = { manual: false, step, jump: (f) => { single = false; jump(f * finish); }, sing(s) { sound = s; loud = true; }, createSound, get state() { return { race, tour, teach, order, size, seed, picture, speed, clock, finish, rate, playing, views: shown().map((v) => ({ alg: v.alg.id, at: v.play.at, total: v.log.total, told: v.told.textContent, a: [...v.play.a], comparisons: v.play.comparisons, sorted: v.log.sorted, box: v.box, time: v.time })) }; } };
-if (paint) { if (!read()) { setRace(false); setTeach(teach); setOrder(order); setLook(picture); } pace(); const sizes = new ResizeObserver(() => { resize(); if (!globalThis.sorting.manual) step(0); }); sizes.observe($("views")); for (const v of views) sizes.observe(v.area); document.fonts?.ready.then(() => (dirty = true)); show(false); greet(); requestAnimationFrame(frame); }
+if (paint) { if (!read()) { setRace(false); setTeach(teach); setOrder(order); setLook(picture); } pace(); const sizes = new ResizeObserver(() => { resize(); if (!globalThis.sorting.manual) step(0); }); sizes.observe($("views")); for (const v of views) sizes.observe(v.area); document.fonts?.ready.then(() => (dirty = true)); show(false); if (newcomer()) greet(true); requestAnimationFrame(frame); }
 else { $("wait").hidden = false; $("wait").textContent = "This browser has no WebGL 2, which the picture needs."; }

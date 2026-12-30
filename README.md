@@ -34,7 +34,7 @@ You can switch in the middle of a sort.
 
 ## What you can do
 
-- **Start when you like:** nothing runs until you press Start or Play. On a first visit a small window says what the page is. The browser remembers that, so it shows only once.
+- **Start when you like:** nothing runs until you press Start or Play. On a first visit a small window says what the page is. The browser remembers when you have closed it, and **Info** opens it again.
 - **Pick the starting list:** Random, Nearly sorted, Reversed, Few values, or the **Best case** and **Worst case** for the chosen algorithm. Press a list again for another one of its kind.
 - **Race** runs two algorithms side by side at the same number of steps per second. With best and worst case, each side gets its own list.
 - **Play all** goes through all fifteen, one after the other.
