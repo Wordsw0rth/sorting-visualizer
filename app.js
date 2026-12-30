@@ -124,9 +124,9 @@ let last = 0, skip = false; const frame = (t) => { if (playing && !tour && clock
 function toggle() { if (clock >= finish) begin(true); else playing = !playing; single = false; dirty = true; }
 $("play").onclick = toggle;
 // Nothing runs until the visitor starts it. The first time, a small window says what this is, and it goes away with the first thing that moves the sort.
-// The browser remembers when it was shown, so it doesn't come back with every visit, only after 30 days.
-const welcome = $("welcome"), SHOWN = "sorting-visualizer-welcome", MONTH = 30 * 864e5;
-const greet = () => { try { if (Date.now() - localStorage.getItem(SHOWN) < MONTH) return; localStorage.setItem(SHOWN, Date.now()); } catch {} welcome.hidden = false; $("start").focus({ preventScroll: true }); };
+// The browser remembers that it was shown, so it never comes back there.
+const welcome = $("welcome"), SHOWN = "sorting-visualizer-welcome";
+const greet = () => { try { if (localStorage.getItem(SHOWN)) return; localStorage.setItem(SHOWN, "yes"); } catch {} welcome.hidden = false; $("start").focus({ preventScroll: true }); };
 $("start").onclick = () => { welcome.hidden = true; if (!playing) toggle(); };
 function jump(t) { clock = t; for (const v of shown()) { v.jumped = true; v.found = clock >= v.time; } dirty = true; }
 $("seek").addEventListener("input", (e) => { stopTour(); single = false; jump(e.target.value / 1000 * finish); playing = clock >= finish; });
