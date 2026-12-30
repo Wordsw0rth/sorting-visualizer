@@ -19,12 +19,17 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101113'/%3E%3Cpath d='M8 26v-5M13.3 26V11M18.7 26V16M24 26V6' fill='none' stroke='%2319e3ff' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=eb465ef4">
+<link rel="stylesheet" href="style.css?v=cd96a787">
 </head>
 <body>
 <main id="main">
   <canvas id="picture"></canvas>
-  <div id="views"></div>
+  <div id="views"><section id="welcome" role="dialog" aria-labelledby="hello" hidden>
+    <h1 id="hello">Sorting visualizer</h1>
+    <p>Watch and hear an algorithm put numbers in order, one step at a time. The numbers it is working on light up, and each one keeps its colour once it is in its final place.</p>
+    <p>Pick the algorithm at the top and the starting list below.</p>
+    <button id="start">Start</button>
+  </section></div>
   <p id="wait" role="status" hidden></p>
   <footer>
     <div class="what">
@@ -51,6 +56,6 @@
   </footer>
 </main>
 <script type="importmap">{"imports":{"./sorts.js":"./sorts.js?v=587150a0","./lists.js":"./lists.js?v=d89cf147","./looks.js":"./looks.js?v=18aad185","./picture.js":"./picture.js?v=43279419","./sound.js":"./sound.js?v=3240c1ad"}}</script>
-<script type="module" src="app.js?v=1e095db6"></script>
+<script type="module" src="app.js?v=c42b66fa"></script>
 </body>
 </html>

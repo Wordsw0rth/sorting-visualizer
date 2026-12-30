@@ -70,7 +70,7 @@ function lay(v) {
     const age = clock - v.touched[i], due = v.log.settled[i], much = v.tall(p.a[i] + v.dy[i]);
     let heat = held ? (age < .5 / rate || (teach && age < .99 / rate) ? 1 : 0) : age < 0 ? 0 : Math.exp(-age / fade), white = v.white[i]; const crest = after - i / n * DRAW; if (after > 0) { heat *= Math.exp(-after * 8); if (sorted && crest > 0) { const c = .5 * Math.exp(-crest * 7); if (c > heat) { heat = c; white = .4; } } }
     if (due <= p.at) placed++; else if (note?.span && !heat && (i < note.span[0] || i >= note.span[1])) heat = -.5; const [a, b, c] = how.at(i, v.dx[i], much, part);
-    d.set([a, b, c, much, heat * (heat < 0 ? 1 : white > .5 ? .95 : .75), white, due <= p.at ? (single ? 1 : Math.min(1, .25 + (clock - due / rate) / .18)) : 0], i * paint.size);
+    d.set([a, b, c, much, heat * (heat < 0 ? 1 : white > .5 ? .95 : .75), white, due <= p.at && clock ? (single ? 1 : Math.min(1, .25 + (clock - due / rate) / .18)) : 0], i * paint.size);
   }
   const tips = how.tip && sorted && after > 0 ? outline(how, Array.from(p.a, v.tall)) : null;
   const dim = 1 - (how.tip || how.threads ? .3 : 0) * Math.max(0, Math.min(1, after / .8)) * (sorted ? 1 : 0);
@@ -105,6 +105,7 @@ const say = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 function step(dt) {
   if (pressed) { pressed.t += dt; while (pressed.t > .35) { pressed.t -= 1 / (10 * speed); pressed.ran = true; next(); } }
   if (playing) { clock += dt * (clock < finish ? speed : 1); if (clock > finish + 60) clock -= 20 / .55; }      // the pulse goes on until something new starts; .55 is its beat in bars.js
+  if (playing || clock) welcome.hidden = true;
   if (playing && tour && clock > finish + REST) return onward();
   const on = shown(), moving = on.some((v) => v.dx?.some((x) => x) || v.dy?.some((x) => x) || (teach && v.log && v.part !== v.play.at / Math.max(1, v.log.total)));
   if (!on[0].log || (!dirty && !playing && !moving)) return sound?.play(on.map(() => null), sound.now?.()); dirty = false;
@@ -122,6 +123,11 @@ let last = 0, skip = false; const frame = (t) => { if (playing && !tour && clock
 // ---------- controls ----------
 function toggle() { if (clock >= finish) begin(true); else playing = !playing; single = false; dirty = true; }
 $("play").onclick = toggle;
+// Nothing runs until the visitor starts it. The first time, a small window says what this is, and it goes away with the first thing that moves the sort.
+// The browser remembers when it was shown, so it doesn't come back with every visit, only after 30 days.
+const welcome = $("welcome"), SHOWN = "sorting-visualizer-welcome", MONTH = 30 * 864e5;
+const greet = () => { try { if (Date.now() - localStorage.getItem(SHOWN) < MONTH) return; localStorage.setItem(SHOWN, Date.now()); } catch {} welcome.hidden = false; $("start").focus({ preventScroll: true }); };
+$("start").onclick = () => { welcome.hidden = true; if (!playing) toggle(); };
 function jump(t) { clock = t; for (const v of shown()) { v.jumped = true; v.found = clock >= v.time; } dirty = true; }
 $("seek").addEventListener("input", (e) => { stopTour(); single = false; jump(e.target.value / 1000 * finish); playing = clock >= finish; });
 // Step: a press takes one step, holding it goes on by itself, faster with the speed slider.
@@ -142,7 +148,7 @@ function setOrder(id) { order = id; for (const b of $("lists").children) b.setAt
 $("size").onchange = (e) => { size = +e.target.value; if (teach) little = size; else big = size; keep(); show(true); };
 for (const [id, name] of LOOKS) $("look").add(new Option(name, id)); $("look").onchange = (e) => { setLook(e.target.value); keep(); mark(); };
 function setLook(id) { picture = id; $("look").value = id; for (const v of views) { v.dx?.fill(0); v.dy?.fill(0); } dirty = true; }
-function setRace(on) { race = on; $("race").setAttribute("aria-pressed", on); $("main").classList.toggle("race", on); $("views").replaceChildren(...shown().map((v) => v.el)); fit(); resize(); }
+function setRace(on) { race = on; $("race").setAttribute("aria-pressed", on); $("main").classList.toggle("race", on); $("views").replaceChildren(...shown().map((v) => v.el), welcome); fit(); resize(); }
 // Explain mode: few numbers, one sentence for every step, and the algorithm in a few lines.
 function setTeach(on) { teach = on; $("explain").setAttribute("aria-pressed", on); $("every").hidden = !on; for (const v of views) v.lesson.hidden = !on; $("main").classList.toggle("teach", on); fit(); resize(); }
 $("every").onclick = () => { listing = !listing; $("every").setAttribute("aria-pressed", listing); shown().forEach(listed); };
@@ -159,7 +165,7 @@ let ctx = null; const wake = () => { if (!loud || !window.AudioContext) return; 
 for (const e of ["pointerup", "keydown"]) addEventListener(e, wake);
 document.addEventListener("visibilitychange", () => { if (ctx) document.hidden ? ctx.suspend() : loud && ctx.resume(); });
 $("sound").setAttribute("aria-pressed", loud); $("sound").onclick = () => { loud = !loud; $("sound").setAttribute("aria-pressed", loud); if (loud) wake(); keep(); };
-addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (e.key === " " && !/^(BUTTON|SELECT)$/.test(tag)) { e.preventDefault(); toggle(); } else if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") for (const v of views) explain(v, false); });
+addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (e.key === " " && !/^(BUTTON|SELECT)$/.test(tag)) { e.preventDefault(); toggle(); } else if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") { welcome.hidden = true; for (const v of views) explain(v, false); } });
 // The outline that shows where the keyboard is appears only for someone moving around with Tab.
 addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tab"); }, true); addEventListener("pointerdown", () => document.documentElement.classList.remove("tab"), true);
 // The few words on how an algorithm works. Each stays open until its own button is pressed again, so a race can show both.
@@ -187,8 +193,8 @@ function resize() {
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); $("wait").hidden = false; $("wait").textContent = "The graphics stopped. Reload the page to go on."; });
 // Browsers may show a copy of the page that is up to ten minutes old. So it asks for the newest one, and if the stamps in it differ, it loads itself again. Once per version, so it can't go round in circles.
 const stamps = (html) => (html.match(/\w+\.(js|css)\?v=\w+/g) ?? []).join(), here = stamps([...document.querySelectorAll("script,link")].map((e) => e.outerHTML).join());
-if (here) fetch(location.href, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).then((html) => { const newest = stamps(html), tried = sessionStorage.getItem("sorting-visualizer-tried") ?? ""; if (newest && newest !== here && !tried.includes(newest)) { sessionStorage.setItem("sorting-visualizer-tried", tried + newest + " "); location.reload(); } }).catch(() => {});
+if (here) fetch(location.href, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).then((html) => { const newest = stamps(html), tried = sessionStorage.getItem("sorting-visualizer-tried") ?? ""; if (newest && newest !== here && !tried.includes(newest)) { sessionStorage.setItem("sorting-visualizer-tried", tried + newest + " "); if (!welcome.hidden) localStorage.removeItem(SHOWN); location.reload(); } }).catch(() => {});
 // For the tools that test, film and take pictures: manual stops the page's own clock, and step moves it by hand.
 globalThis.sorting = { manual: false, step, jump: (f) => { single = false; jump(f * finish); }, sing(s) { sound = s; loud = true; }, createSound, get state() { return { race, tour, teach, order, size, seed, picture, speed, clock, finish, rate, playing, views: shown().map((v) => ({ alg: v.alg.id, at: v.play.at, total: v.log.total, told: v.told.textContent, a: [...v.play.a], comparisons: v.play.comparisons, sorted: v.log.sorted, box: v.box, time: v.time })) }; } };
-if (paint) { if (!read()) { setRace(false); setTeach(teach); setOrder(order); setLook(picture); } pace(); const sizes = new ResizeObserver(() => { resize(); if (!globalThis.sorting.manual) step(0); }); sizes.observe($("views")); for (const v of views) sizes.observe(v.area); document.fonts?.ready.then(() => (dirty = true)); show(!still.matches); requestAnimationFrame(frame); }
+if (paint) { if (!read()) { setRace(false); setTeach(teach); setOrder(order); setLook(picture); } pace(); const sizes = new ResizeObserver(() => { resize(); if (!globalThis.sorting.manual) step(0); }); sizes.observe($("views")); for (const v of views) sizes.observe(v.area); document.fonts?.ready.then(() => (dirty = true)); show(false); greet(); requestAnimationFrame(frame); }
 else { $("wait").hidden = false; $("wait").textContent = "This browser has no WebGL 2, which the picture needs."; }

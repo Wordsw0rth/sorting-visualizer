@@ -8,7 +8,7 @@ await page.setRequestInterception(true); page.on("request", (q) => (new URL(q.ur
 await page.goto(`${page.home}#heap-32-shuffled-${SEED}-bars`); await page.waitForFunction(() => window.sorting?.state.views[0].total);
 await page.addStyleTag({ content: "header,footer,.lesson,.about,#wait{display:none!important}main,#picture,#views,.view,.body,.area{position:fixed!important;inset:0!important;margin:0!important;border:0!important;width:100%!important;height:100%!important}" });
 await page.evaluate((step, late) => {
-  const { sorting } = window, { rate, finish } = sorting.state, when = step / rate + late; sorting.manual = true;
+  const { sorting } = window, { rate, finish } = sorting.state, when = step / rate + late; sorting.manual = true; document.getElementById("play").click();
   sorting.jump(Math.max(0, when - .5) / finish); for (let i = 0; i < 30; i++) sorting.step(1 / 60);      // the last half second as it plays, for the glow
 }, +STEP, +LATE);
 const big = await page.screenshot({ encoding: "base64" }); if (process.argv[2]) await writeFile(process.argv[2], Buffer.from(big, "base64"));

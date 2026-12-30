@@ -12,7 +12,8 @@ for (const size of [{ width: 1200, height: 750 }, { width: 390, height: 844, isM
   const c = await br.createBrowserContext(), p = await c.newPage(), who = size.isMobile ? "phone:" : "desktop:"; await p.setViewport(size); let loads = 0; p.on("load", () => loads++);
   const go = async (hash) => { await p.goto("about:blank"); loads = 0; await p.goto(url + hash); await new Promise((r) => setTimeout(r, 1500)); await p.waitForFunction(() => window.sorting?.state.views[0].total); return p.evaluate(() => ({ v: document.querySelector("script[src]").src.split("=")[1], hash: location.hash })); }, link = "#quick-vs-merge-8-worst-3-spiral-explain";
   version = "1"; await go(link); ok(`${who} the newest version loads once`, loads === 1, loads);
-  version = "2"; const at = await go(link); ok(`${who} an old copy replaces itself`, at.v === "2" && loads === 2, `version ${at.v}, ${loads} loads`); ok(`${who} the sort stays`, at.hash === link, at.hash);
+  version = "2"; await p.evaluate(() => localStorage.clear()); const at = await go(link); ok(`${who} an old copy replaces itself`, at.v === "2" && loads === 2, `version ${at.v}, ${loads} loads`); ok(`${who} the sort stays`, at.hash === link, at.hash);
+  ok(`${who} the welcome window is still there after it`, await p.evaluate(() => !!document.getElementById("welcome").offsetHeight)); ok(`${who} and not on the next visit`, (await go(link), await p.evaluate(() => document.getElementById("welcome").hidden)));
   // While an update spreads, one request can get the old version and the next one the new.
   version = "both"; await go(link); const n = loads; await new Promise((r) => setTimeout(r, 1500)); ok(`${who} it can't go round in circles`, loads === n && n <= 4, `${loads} loads`); await c.close();
 }

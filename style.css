@@ -36,6 +36,9 @@ main{height:100%;position:relative;display:flex;flex-direction:column}
 .code{font-size:15px;line-height:1.5;color:#777b84}.code p{padding:1px 0 1px calc(10px + var(--in)*8px);border-left:2px solid transparent}.race .code{min-height:11.5em}.code .now{color:var(--c);border-color:var(--c)}
 @container view (min-width:760px){@media(min-height:561px){.all .told{display:none!important}.all .steps{position:relative;inset:auto;flex:1;min-height:0;margin:0 -20px -14px;border-top:1px solid var(--line)}}.body{flex-direction:row}.lesson{width:380px;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:14px}.told{min-height:7em;display:flex;flex-direction:column;justify-content:flex-end}}
 .area{flex:1;position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#welcome{position:absolute;z-index:3;inset:44px 0 0;margin:auto;width:340px;max-width:calc(100% - 24px);height:fit-content;padding:20px;background:var(--bg);border:1px solid var(--line);border-radius:8px;line-height:1.45;color:var(--dim)}#welcome[hidden]{display:none}
+#welcome h1{margin:0 0 8px;font-size:18px;font-weight:600;color:var(--ink)}#welcome p+p{margin-top:8px}
+#welcome button{display:block;width:100%;margin-top:16px;height:42px;border:1px solid #33363c;border-radius:6px;color:var(--ink)}
 #wait{position:absolute;left:0;right:0;top:46%;text-align:center;padding:0 20px;color:var(--dim);pointer-events:none}
 
 footer{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:2px 10px 4px;background:var(--bg)}
@@ -81,3 +84,4 @@ input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(
 @media(max-width:640px),(max-height:560px){.about{width:100%;padding:7px 11px 8px;font-size:14px}.race .about{font-size:13px;line-height:1.32;top:calc(100% + 4px)}.about p+p{margin-top:3px}}
 @media(max-width:380px),(max-width:760px) and (orientation:landscape){.race .stats{gap:9px;font-size:13px}}
 @media(max-width:760px) and (orientation:landscape){.race .stats{gap:7px;font-size:12px}}
+@media(max-height:560px){#welcome{width:560px;padding:12px 16px 14px;font-size:14.5px;line-height:1.35}#welcome h1{margin-bottom:4px;font-size:16px}#welcome p+p{margin-top:4px}#welcome button{margin-top:10px;height:36px}}
