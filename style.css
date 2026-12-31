@@ -16,16 +16,20 @@ main{height:100%;position:relative;display:flex;flex-direction:column}
 #picture{position:absolute;inset:0;width:100%;height:100%}
 #views{flex:1;position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-height:0}
 .view{display:flex;flex-direction:column;min-height:0}
-.view+.view{border-left:1px solid var(--line)}
-.view header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:var(--bg);position:relative;z-index:2}
+.view+.view{border-left:1px solid #ffffff0d}
+.view header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;position:relative;z-index:2}
 .view select{color:var(--c)}
 .pick{display:flex;align-items:center}
 .info{width:40px;margin:-2px 0 0 -6px;padding:0;display:grid;place-items:center}.info[aria-expanded=true]{color:var(--ink)}
 .info i{width:17px;height:17px;border:1.5px solid;border-radius:50%;font:600 11px/14.5px Georgia,serif;text-align:center}
 .about{position:absolute;left:12px;top:calc(100% + 8px);width:300px;max-width:calc(100% - 24px);padding:10px 14px 11px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:15px;line-height:1.4}
 .about p+p{margin-top:5px}.about .gives{color:var(--c)}.about .case{color:var(--dim)}
-.stats{min-height:20px;display:flex;gap:18px;color:var(--dim);font-size:15px;white-space:nowrap}
-.stats span{flex:none}.stats span:empty{display:none}.stats .comparisons{color:var(--ink);min-width:150px;text-align:right}
+.stats{min-height:20px;display:flex;align-items:center;gap:16px;font-size:15px;white-space:nowrap}
+.stats span{flex:none}.stats span:empty{display:none}.stats .placed{min-width:5.6em;text-align:right}
+.perf{position:relative;display:flex;align-items:center;border-left:1px solid #292c31;padding-left:6px}.perf button{height:30px;padding:0 10px}.perf button[aria-expanded=true]{color:var(--ink)}
+.perf .more{color:var(--dim);display:none;gap:16px}.perf.pinned .more{display:flex;padding-left:10px}.perf.open .more{display:flex}
+.perf:not(.pinned) .more{position:absolute;right:0;top:calc(100% + 6px);flex-direction:column;gap:5px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;z-index:4}
+@media(hover:hover) and (pointer:fine){.perf:hover .more{display:flex}}
 .view{container:view/inline-size}.body{flex:1;display:flex;flex-direction:column;min-height:0}
 .area canvas{position:absolute;inset:0;width:100%;height:100%}
 .lesson{padding:12px 20px 14px;background:var(--bg);border-top:1px solid var(--line)}.lesson[hidden]{display:none}
@@ -37,13 +41,19 @@ main{height:100%;position:relative;display:flex;flex-direction:column}
 @container view (min-width:760px){@media(min-height:561px){.all .told{display:none!important}.all .steps{position:relative;inset:auto;flex:1;min-height:0;margin:0 -20px -14px;border-top:1px solid var(--line)}}.body{flex-direction:row}.lesson{width:380px;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:14px}.told{min-height:7em;display:flex;flex-direction:column;justify-content:flex-end}}
 .area{flex:1;position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #welcome{position:absolute;z-index:3;inset:44px 0 0;margin:auto;width:340px;max-width:calc(100% - 24px);height:fit-content;padding:20px;background:var(--bg);border:1px solid var(--line);border-radius:8px;line-height:1.45;color:var(--dim)}#welcome[hidden]{display:none}
-#welcome h1{margin:0 0 8px;font-size:18px;font-weight:600;color:var(--ink)}#welcome p+p{margin-top:8px}
+#welcome h1{margin:0 0 8px;font-size:18px;font-weight:600;color:var(--ink)}#welcome p+p{margin-top:8px}#welcome .thanks{font-size:14px;color:#777b84}.thanks a{color:inherit}
 #welcome button{display:block;width:100%;margin-top:16px;height:42px;border:1px solid #33363c;border-radius:6px;color:var(--ink)}
 #wait{position:absolute;left:0;right:0;top:46%;text-align:center;padding:0 20px;color:var(--dim);pointer-events:none}
 
-footer{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:2px 10px 4px;background:var(--bg)}
-footer div{display:flex;align-items:center}footer button{white-space:nowrap}
-#kind{margin-left:10px;gap:14px}.when{flex:1 0 100%}
+/* The menus: one panel over the picture. They fade away while a sort plays and nobody touches anything. */
+footer{position:relative;display:flex;flex-wrap:wrap;align-items:center;width:950px;max-width:calc(100% - 24px);margin:6px auto 14px;padding:4px 6px 8px;border:1px solid #26292e;border-radius:14px;background:#121417e0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+footer div{display:flex;align-items:center}
+footer button{white-space:nowrap;height:34px;border-radius:7px;transition:color .15s,background .15s,transform .16s cubic-bezier(.23,1,.32,1)}footer button:active{transform:scale(.97)}
+footer select{height:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12' fill='none' stroke='%239a9ea7' stroke-width='3'%3E%3Cpath d='M2 10l7-7 7 7'/%3E%3C/svg%3E")}
+header,footer{transition:opacity .35s ease}.idle header,.idle footer{opacity:0;pointer-events:none}
+.when{flex:1 0 100%}#kind{padding:0 8px;gap:18px}#again{margin-left:-14px}#kind span{width:7.6em}
+.how{flex:1;height:22px;margin-left:4px;padding-left:10px;border-left:1px solid #292c31}.how button{flex:none}.how button[aria-pressed=true],#auto[aria-pressed=true]{background:#1d1f23}
+.group{margin-left:21px;position:relative}.group::before{content:"";position:absolute;left:-11px;top:6px;height:22px;border-left:1px solid #292c31}
 #step{user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #play{color:var(--ink);display:grid;place-items:center}
 #play svg{width:18px;fill:currentColor}
@@ -53,37 +63,30 @@ input::-moz-range-track{height:2px;background:linear-gradient(90deg,var(--ink) v
 input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;background:var(--ink);border:0}
 input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--ink);border:0}
 #seek{flex:1;margin:0 18px 0 6px}label{color:var(--dim);margin-right:12px}#speed{width:72px}#normal{min-width:58px;padding:0 6px 0 10px;text-align:left}
-#credit{font-size:13px;color:#777b84;white-space:nowrap;padding:0 10px}
-#credit a{color:inherit}#credit a:hover{color:var(--dim)}
 
-@media(max-width:1700px){.race .view header{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:8px}.race .view select,.race .info{height:38px}
-  .race .stats{gap:12px;font-size:14px;flex-direction:row-reverse}.race .stats .comparisons{min-width:0}}
-@media(max-width:860px){#credit{display:none}}
-@media(max-width:1140px) and (min-width:761px),(max-width:1140px) and (orientation:landscape){.race .accesses{display:none}}
 @media(max-width:1250px){footer button{padding:0 7px}}
-@media(max-width:1040px){.view header button{padding:0}}
-/* All steps sits on the side of Explain where Explain itself stays put when it appears. */
-@media(max-width:1230px){#every{order:1}#every~button:not(#explain){order:2}.what,.how{flex:1 0 100%}.how{order:1}.when{order:2}#lists{flex:1}}
+@media(max-width:940px){footer{width:auto;padding:2px 4px 4px}.how{flex:1 0 100%;border:0;margin:0;padding:0;height:auto;justify-content:space-between}.how button{flex:initial;padding:0 6px}
+  #kind{flex:1;justify-content:space-between;padding:0 7px}#kind span{width:auto}#again,.group{margin-left:0}.group::before{display:none}}
 @media(max-width:700px){
-  footer{padding:2px 8px calc(4px + env(safe-area-inset-bottom,0px))}footer button{font-size:15px;padding:0 7px}
-  .what{flex-wrap:wrap}#lists{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;flex:1 0 100%}#lists button{height:38px;text-align:left}
-  .what{display:contents}#lists{order:0}#kind{order:1;flex:1 0 100%;margin:0;padding:0 7px;gap:20px;font-size:15px}#kind select{height:40px}.how{flex:1 0 100%;justify-content:space-between}
-  #intro{position:absolute;right:8px;top:78px;height:40px}      /* the row with the buttons is full here, so it goes up beside the picture */
+  footer button,#kind{font-size:15px}.when button{padding:0 7px}
   label{font-size:15px;margin-right:7px}#seek{margin-right:12px}#speed{width:52px}#normal{min-width:42px;padding:0 0 0 6px}
-  .view header{padding:0 15px;gap:10px}.stats{gap:12px;font-size:14px}
+  .view header{padding:0 15px;gap:10px}
 }
-@media(max-width:860px) and (min-height:561px){.view header{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:6px}.view select,.info{height:36px}.stats{flex-direction:row-reverse}.stats .comparisons{min-width:0}}
-@media(max-width:860px) and (min-width:641px) and (max-height:560px){.accesses{display:none}}
-@media(max-width:640px){.view header,.race .view header{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:6px}.view select,.race .view select,.info,.race .info{height:36px}
-  .stats{flex-direction:row-reverse}.stats .comparisons{min-width:0}.about{width:100%;padding:8px 12px 9px;font-size:14px}}
-@media(max-width:480px){.accesses{display:none}}
-@media(max-width:380px){footer button{padding:0 5px}}
+@media(max-width:640px){.about{width:100%;padding:8px 12px 9px;font-size:14px}}
+@media(max-width:480px){.when{flex-wrap:wrap}#seek{order:-1;flex:1 0 calc(100% - 20px);height:30px;margin:2px 10px 0}#speed{flex:1;height:34px;margin-right:4px}label{margin-left:14px}
+  #kind{gap:4px;font-size:14px}#kind button{padding:0}#kind select{flex:none}.how button{font-size:14px;padding:0 5px}.teach #link{display:none}}
+@media(max-width:380px){.when button{padding:0 5px}#kind{font-size:13px}#kind select{padding-right:16px;background-position:right 1px center}}
+@media(max-width:350px){#kind{font-size:12px;padding:0 3px}}
 @media(max-width:760px) and (orientation:portrait){#views{grid-auto-flow:row;grid-auto-rows:minmax(0,1fr)}.view+.view{border-left:0}}
 @media(max-width:700px){.lesson{padding:8px 15px}.told{font-size:15px;min-height:4.2em}.code{font-size:13.5px;line-height:1.35}}
 @media(max-height:560px){.body{flex-direction:row}.lesson{width:42%;border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:4px 12px}.told{font-size:14.5px;line-height:1.3;min-height:0}.code{font-size:12.5px;line-height:1.25}}
 @media(max-width:760px),(max-height:640px){.race .code{display:none}}
 @media(max-width:640px),(max-height:560px){.about{width:100%;padding:7px 11px 8px;font-size:14px}.race .about{font-size:13px;line-height:1.32;top:calc(100% + 4px)}.about p+p{margin-top:3px}}
-@media(max-width:380px),(max-width:760px) and (orientation:landscape){.race .stats{gap:9px;font-size:13px}}
-@media(max-width:760px) and (orientation:landscape){.race .stats{gap:7px;font-size:12px}}
-@media(max-height:560px){#welcome{width:560px;padding:12px 16px 14px;font-size:14.5px;line-height:1.35}#welcome h1{margin-bottom:4px;font-size:16px}#welcome p+p{margin-top:4px}#welcome button{margin-top:10px;height:36px}}
-@media(max-width:350px){.how button{font-size:13.5px;padding:0 4px}}
+@media(max-height:560px){#welcome{width:720px;padding:12px 16px 14px;font-size:14.5px;line-height:1.35}#welcome h1{margin-bottom:4px;font-size:16px}#welcome p+p{margin-top:4px}#welcome button{margin-top:10px;height:36px}}
+/* A narrow list, on a phone or in a race: the stats go on a line of their own, and what doesn't fit there moves up beside the name. */
+@container view (max-width:700px){.view header{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:6px}.view header .pick>*{height:36px}.stats{font-size:14px}.perf{position:absolute;right:10px;top:4px;border:0}.perf button{font-size:14px}}
+@media(min-height:561px){@container view (max-width:860px){.view header{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:6px}.view header .pick>*{height:36px}}}
+@container view (max-width:860px){.stats{gap:12px;font-size:14px}}
+@container view (max-width:480px){.stats .placed{position:absolute;right:74px;top:9px;min-width:0}.perf{right:6px}.perf button{font-size:0;padding:0 9px}.perf button::after{content:"More";font-size:14px}}
+@container view (max-width:400px){.view header{font-size:15px}.info{width:32px}.stats{font-size:13.5px}.stats .placed{right:62px}.perf button::after{font-size:13.5px}}
+@container view (max-width:330px){.stats .placed{display:none}.stats{font-size:12px;gap:8px}.view header{padding:0 12px 6px}}

@@ -35,12 +35,14 @@ You can switch in the middle of a sort.
 ## What you can do
 
 - **Start when you like:** nothing runs until you press Start or Play. On a first visit a small window says what the page is. The browser remembers when you have closed it, and **Info** opens it again.
-- **Pick the starting list:** Random, Nearly sorted, Reversed, Few values, or the **Best case** and **Worst case** for the chosen algorithm. Press a list again for another one of its kind.
+- **Auto-run** is off at first: a new algorithm, list, number or mode then waits for Play. Switch it on, and the sort starts, and starts anew after every change. Switching it off lets a running sort go on. Your browser remembers which one you chose.
+- **The menus step aside** while a sort plays and you don't touch anything. Move the mouse or tap once, and they are back.
+- **Pick the starting list:** Random, Nearly sorted, Reversed, Few values, or the **Best case** and **Worst case** for the chosen algorithm. **New list** gives another one of the same kind.
 - **Race** runs two algorithms side by side at the same number of steps per second. With best and worst case, each side gets its own list.
 - **Play all** goes through all fifteen, one after the other.
-- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys.
+- **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys, which also step back.
 - **Speed** goes from 1/16 to 8 times. A click on the number beside it goes back to normal.
-- The long bar goes back and forth through the sort. A click on the picture, or the space key, pauses.
+- The long bar goes back and forth through the sort. A click on the picture, or the space key, plays and pauses, whatever you clicked last.
 - **Copy link** keeps the algorithms, the list, how many numbers there are, the picture and explain mode.
 - The small *i* says in a few words how an algorithm works, what it is good for, and why its best or worst case is what it is.
 
@@ -71,9 +73,14 @@ The video plays `std::stable_sort` where this has Timsort. Both merge stretches 
 ## The numbers
 
 - **comparisons:** how often the algorithm asked which of two numbers is larger
-- **reads and writes:** how often it read or wrote a number in the list. A swap is two of each. Room outside the list, which merge sort and the radix sorts use, isn't counted.
+- **reads and writes:** how often it read or wrote a number in the list. A swap is two of each. Room outside the list isn't counted here.
 - **in place:** numbers that will not change any more
+
+**Performance** holds the rest. Hover over it for a look, or click to keep it open.
+
 - **takes:** how long one sort of this list really takes, in this code and on the computer that has the page open. It sorts the list many times without the pictures and the log, and shows the best average of three rounds. The film is far slower, and its speed says nothing about the real one.
+- **extra memory:** how many numbers it keeps outside the list right now, and the most it ever needs for this list. Merge sort and the radix sorts need room for the whole list once more, heap sort for nothing. A single number in hand and a few counters aren't counted. The real Timsort copies only the shorter of two stretches, so it needs half of what this one does at most.
+- **recursion:** how many calls of itself are open at the same time, at most. Quick sort's worst case goes very deep, and Introsort stops that.
 
 On its own, Bogosort gets five numbers, or four in explain mode. If it isn't done after 3,000 steps, or in a race some time after the other one finished, it gives up.
 

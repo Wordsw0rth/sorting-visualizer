@@ -79,7 +79,8 @@ export function createPicture(canvas) {
     // age: seconds since the sort was done, negative before. weave: the threads, with now as the time in columns
     draw({ side, box, px, look, data, n, dim, colour, tips, age, long, calm, weave, now }) {
       const w = Math.round(box.w * px), h = Math.round(box.h * px), left = Math.round(box.x * px), low = canvas.height - Math.round(box.y * px) - h;
-      gl.viewport(left, low, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(left, low, w, h); gl.clearColor(.062, .066, .073, 1); gl.clear(gl.COLOR_BUFFER_BIT); if (!n) return;
+      gl.clearColor(.062, .066, .073, 1); if (!side) { gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); }      // the first one clears everything, also behind the menus
+      gl.viewport(left, low, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(left, low, w, h); if (!n) return;
       const use = (s) => { gl.useProgram(s.p); gl.uniform2f(s.u.uSize, w, h); gl.uniform1f(s.u.uPx, px); gl.uniform3fv(s.u.uColour, colour); }; gl.enable(gl.BLEND);
       if (weave) {
         const s = woven[side], half = Math.max(.5, Math.min(look.step * .3, px + look.step * .045, 3.2 * px));      // the fewer threads, the thicker they are

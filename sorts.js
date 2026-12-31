@@ -6,6 +6,9 @@
 //   swap(i, j)     two reads, two writes
 //   read(i)        one read
 //   write(i, x)    one write
+// It also says how much it needs besides the list:
+//   hold(k)        k more numbers are kept outside the list, or fewer if k is negative. A single number in hand doesn't count
+//   enter, leave   a function that calls itself begins and ends
 // To explain itself, it also uses the methods of the Teacher below. They are written as s.tell?.(...), and an ordinary list
 // doesn't have them, so then the words aren't even put together and cost no time.
 export const COMPARE = 0, HOLD = 1, SWAP = 2, READ = 3, WRITE = 4, NOTE = 5;
@@ -29,6 +32,10 @@ export class List {
   less(i, j) { this.log(COMPARE, i, j); return this.a[i] < this.a[j]; }
   below(i, x) { this.log(HOLD, i, x); return this.a[i] < x; }
   above(i, x) { this.log(HOLD, i, x); return this.a[i] > x; }
+  held = 0; most = 0; holds = [0, 0]; depth = 0; deepest = 0;      // holds: after how many steps, and how many numbers from then on, in turn
+  hold(k) { this.held += k; if (this.held > this.most) this.most = this.held; this.holds.push(this.total, this.held); }
+  enter() { if (++this.depth > this.deepest) this.deepest = this.depth; }
+  leave() { this.depth--; }
   swap(i, j) { if (i === j) return; this.log(SWAP, i, j); const x = this.a[i]; this.a[i] = this.a[j]; this.a[j] = x; }
   read(i) { this.log(READ, i, 0); return this.a[i]; }
   write(i, x) { this.log(WRITE, i, x); this.a[i] = x; }
@@ -79,19 +86,19 @@ function split(s, lo, hi, p, line = [1, 2, 3, 4]) {
   }
 }
 function quick(s, lo = 0, hi = s.n) {
-  if (hi - lo < 2) { if (hi > lo && s.fix) { s.range(lo, hi); s.note(5, `${s.a[lo]} is alone in its part, so it is in its final place.`); s.fix(lo); } return; }
-  s.range?.(lo, hi); const p = split(s, lo, hi, (lo + hi - 1) >> 1); quick(s, lo, p); quick(s, p, hi);
+  s.enter(); if (hi - lo < 2) { if (hi > lo && s.fix) { s.range(lo, hi); s.note(5, `${s.a[lo]} is alone in its part, so it is in its final place.`); s.fix(lo); } return s.leave(); }
+  s.range?.(lo, hi); const p = split(s, lo, hi, (lo + hi - 1) >> 1); quick(s, lo, p); quick(s, p, hi); s.leave();
 }
 
 // Takes the smaller front number of two sorted halves again and again, then copies the result back.
 function join(s, lo, mid, hi, line = [2, 2, 3, 4]) {
   const { a } = s, out = [], last = lo === 0 && hi === s.n, far = () => (out.length ? ` Merged: ${row(out)}.` : ""); let i = lo, j = mid; s.range?.(lo, hi); s.note?.(line[0], `Merge two parts that are in order: ${row(a, lo, mid)} and ${row(a, mid, hi)}.`, [lo, "left"], [mid, "right"]);
-  while (i < mid && j < hi) { s.tell?.(line[1], (a[i] === a[j] ? `Both front numbers are ${a[i]}. The left one goes first.` : `The front numbers are ${a[i]} and ${a[j]}. ${Math.min(a[i], a[j])} is smaller, so it goes first.`) + far(), [i, "left"], [j, "right"]); out.push(s.less(j, i) ? a[j++] : a[i++]); }
-  while (i < mid) { s.tell?.(line[2], `The right part is used up, so ${a[i]} follows.${far()}`, [i, "left"]); out.push(s.read(i++)); } while (j < hi) { s.tell?.(line[2], `The left part is used up, so ${a[j]} follows.${far()}`, [j, "right"]); out.push(s.read(j++)); }
-  for (let k = 0; k < out.length; k++) { s.tell?.(line[3], `Copy the result back: ${out[k]} goes to place ${lo + k + 1}.`); s.write(lo + k, out[k]); if (last) s.fix?.(lo + k); }
+  while (i < mid && j < hi) { s.tell?.(line[1], (a[i] === a[j] ? `Both front numbers are ${a[i]}. The left one goes first.` : `The front numbers are ${a[i]} and ${a[j]}. ${Math.min(a[i], a[j])} is smaller, so it goes first.`) + far(), [i, "left"], [j, "right"]); out.push(s.less(j, i) ? a[j++] : a[i++]); s.hold(1); }
+  while (i < mid) { s.tell?.(line[2], `The right part is used up, so ${a[i]} follows.${far()}`, [i, "left"]); out.push(s.read(i++)); s.hold(1); } while (j < hi) { s.tell?.(line[2], `The left part is used up, so ${a[j]} follows.${far()}`, [j, "right"]); out.push(s.read(j++)); s.hold(1); }
+  for (let k = 0; k < out.length; k++) { s.tell?.(line[3], `Copy the result back: ${out[k]} goes to place ${lo + k + 1}.`); s.write(lo + k, out[k]); s.hold(-1); if (last) s.fix?.(lo + k); }
 }
 function merge(s, lo = 0, hi = s.n) {
-  if (hi - lo < 2) return; const mid = (lo + hi) >> 1; s.range?.(lo, hi); s.note?.(0, `Split ${row(s.a, lo, hi)} into ${row(s.a, lo, mid)} and ${row(s.a, mid, hi)}. Sort the left half first.`); merge(s, lo, mid); merge(s, mid, hi); join(s, lo, mid, hi);
+  s.enter(); if (hi - lo < 2) return s.leave(); const mid = (lo + hi) >> 1; s.range?.(lo, hi); s.note?.(0, `Split ${row(s.a, lo, hi)} into ${row(s.a, lo, mid)} and ${row(s.a, mid, hi)}. Sort the left half first.`); merge(s, lo, mid); merge(s, mid, hi); join(s, lo, mid, hi); s.leave();
 }
 
 function heap(s, lo = 0, hi = s.n, line = [0, 2, 3, 4]) {
@@ -110,24 +117,26 @@ function heap(s, lo = 0, hi = s.n, line = [0, 2, 3, 4]) {
 // Radix sorts look at one digit at a time and never compare two numbers. They count in base 4 here, and in ordinary base 10 when they explain themselves.
 function deal(s, lo, hi, d, line, done) {
   const name = d ? "first" : "last", digit = (x) => Math.floor(x / s.base ** d) % s.base, piles = Array.from({ length: s.base }, () => []); s.range?.(lo, hi);
-  for (let i = lo; i < hi; i++) { s.tell?.(line[0], `The ${name} digit of ${s.a[i]} is ${digit(s.a[i])}, so it goes on pile ${digit(s.a[i])}.`); const x = s.read(i); piles[digit(x)].push(x); }
-  let k = lo; piles.forEach((p, c) => { for (const x of p) { s.tell?.(line[1], `Pick up the piles in order: ${x} comes from pile ${c} and goes to place ${k + 1}.`); s.write(k++, x); if (done) s.fix?.(k - 1); } }); return piles.map((p) => p.length);
+  for (let i = lo; i < hi; i++) { s.tell?.(line[0], `The ${name} digit of ${s.a[i]} is ${digit(s.a[i])}, so it goes on pile ${digit(s.a[i])}.`); const x = s.read(i); piles[digit(x)].push(x); s.hold(1); }
+  let k = lo; piles.forEach((p, c) => { for (const x of p) { s.tell?.(line[1], `Pick up the piles in order: ${x} comes from pile ${c} and goes to place ${k + 1}.`); s.write(k++, x); s.hold(-1); if (done) s.fix?.(k - 1); } }); return piles.map((p) => p.length);
 }
 function radixLast(s) { for (let d = 0; d < s.digits; d++) { s.range?.(0, s.n); s.note?.(0, d ? `Now the first digit. Numbers on the same pile keep their order.` : `Begin with the last digit of every number.`); deal(s, 0, s.n, d, [1, 2], d === s.digits - 1); } }
 function radixFirst(s, lo = 0, hi = s.n, d = s.digits - 1) {
-  if (hi - lo < 2 || d < 0) { for (let i = lo; i < hi; i++) s.fix?.(i); return; }
-  s.range?.(lo, hi); s.note?.(d === s.digits - 1 ? 0 : 3, d === s.digits - 1 ? `Begin with the first digit of every number.` : `${row(s.a, lo, hi)} have the same first digit. Sort them by the last one.`); let at = lo; for (const n of deal(s, lo, hi, d, [1, 2])) { radixFirst(s, at, at + n, d - 1); at += n; }
+  s.enter(); if (hi - lo < 2 || d < 0) { for (let i = lo; i < hi; i++) s.fix?.(i); return s.leave(); }
+  s.range?.(lo, hi); s.note?.(d === s.digits - 1 ? 0 : 3, d === s.digits - 1 ? `Begin with the first digit of every number.` : `${row(s.a, lo, hi)} have the same first digit. Sort them by the last one.`); let at = lo; for (const n of deal(s, lo, hi, d, [1, 2])) { radixFirst(s, at, at + n, d - 1); at += n; } s.leave();
 }
 
 // Quick sort that leaves small pieces for one insertion sort at the end, and turns to heap sort when the splits go badly.
 function intro(s) {
   const { a } = s, part = (lo, hi, deep) => {
+    s.enter();
     while (hi - lo > s.small) {
-      s.range?.(lo, hi); if (!deep--) { s.note?.(5, `Too many splits. Heap sort takes over for ${row(a, lo, hi)}.`); return heap(s, lo, hi, [5, 5, 5, 5]); }
+      s.range?.(lo, hi); if (!deep--) { s.note?.(5, `Too many splits. Heap sort takes over for ${row(a, lo, hi)}.`); heap(s, lo, hi, [5, 5, 5, 5]); return s.leave(); }
       const mid = (lo + hi) >> 1, three = (i, j) => { s.tell?.(2, a[i] < a[j] ? `First, middle and last: ${a[i]} is smaller than ${a[j]}, so they change places.` : `First, middle and last: ${a[j]} and ${a[i]} are in order.`); if (!s.less(i, j)) return false; s.tell?.(2, `Swap ${a[i]} and ${a[j]}.`); s.swap(i, j); return true; };
       three(mid, lo); if (three(hi - 1, mid)) three(mid, lo); const p = split(s, lo, hi, mid, [2, 3, 3, 4]); part(p, hi, deep); hi = p;
     }
     if (hi > lo && s.note) { s.range(lo, hi); s.note(1, `${row(a, lo, hi)}: small enough. Leave this piece for the end.`); }
+    s.leave();
   };
   part(0, s.n, 2 * Math.floor(Math.log2(s.n))); insertion(s, 0, s.n, [6, 6, 6]);
 }
@@ -193,8 +202,8 @@ function gnome(s) {
 function bitonic(s) {
   const { a } = s, put = (i, j, up) => {
     const wrong = up ? a[j] < a[i] : a[i] < a[j]; s.tell?.(1, `This part should go ${up ? "up" : "down"}. ${a[i]} and ${a[j]} are ${wrong ? "the wrong way round" : "fine"}.`); if (up ? s.less(j, i) : s.less(i, j)) { s.tell?.(2, `Swap ${a[i]} and ${a[j]}.`); s.swap(i, j); } };
-  const even = (lo, n, up) => { if (n < 2) return; let m = 1; while (m * 2 < n) m *= 2; s.range?.(lo, lo + n); s.note?.(m * 2 >= n && n > 2 ? 1 : 3, m > 1 ? `Compare numbers that are ${m} places apart.` : "Compare neighbours."); for (let i = lo; i < lo + n - m; i++) put(i, i + m, up); even(lo, m, up); even(lo + m, n - m, up); };
-  const sort = (lo, n, up) => { if (n < 2) return; const m = n >> 1; if (n > 2) { s.range?.(lo, lo + n); s.note?.(0, `Sort ${row(a, lo, lo + m)} so that it goes ${up ? "down" : "up"}, and ${row(a, lo + m, lo + n)} so that it goes ${up ? "up" : "down"}.`); } sort(lo, m, !up); sort(lo + m, n - m, up); even(lo, n, up); }; sort(0, s.n, true);
+  const even = (lo, n, up) => { s.enter(); if (n < 2) return s.leave(); let m = 1; while (m * 2 < n) m *= 2; s.range?.(lo, lo + n); s.note?.(m * 2 >= n && n > 2 ? 1 : 3, m > 1 ? `Compare numbers that are ${m} places apart.` : "Compare neighbours."); for (let i = lo; i < lo + n - m; i++) put(i, i + m, up); even(lo, m, up); even(lo + m, n - m, up); s.leave(); };
+  const sort = (lo, n, up) => { s.enter(); if (n < 2) return s.leave(); const m = n >> 1; if (n > 2) { s.range?.(lo, lo + n); s.note?.(0, `Sort ${row(a, lo, lo + m)} so that it goes ${up ? "down" : "up"}, and ${row(a, lo + m, lo + n)} so that it goes ${up ? "up" : "down"}.`); } sort(lo, m, !up); sort(lo + m, n - m, up); even(lo, n, up); s.leave(); }; sort(0, s.n, true);
 }
 
 function bogo(s, random) {
@@ -242,7 +251,7 @@ export const ALGORITHMS = [
 //   saves     copies of the list along the way, so that going back doesn't mean starting over
 export function record(alg, values, seed = 1, limit = 2e7, teach = false) {
   const s = new (teach ? Teacher : List)(values, limit); let sorted = true; try { alg.run(s, alg.few ? dice(seed ^ 0x5bd1e995) : undefined); } catch (e) { if (!(e instanceof GiveUp)) throw e; sorted = false; }
-  const log = { n: s.n, start: Int32Array.from(values), end: s.a, total: s.total, kind: s.kind, i: s.i, j: s.j, sorted, notes: s.notes, settled: new Int32Array(s.n), every: Math.max(2048, Math.ceil(s.total / 60)), saves: [] };
+  const log = { n: s.n, start: Int32Array.from(values), end: s.a, total: s.total, kind: s.kind, i: s.i, j: s.j, sorted, notes: s.notes, holds: s.holds, most: s.most, deepest: s.deepest, settled: new Int32Array(s.n), every: Math.max(2048, Math.ceil(s.total / 60)), saves: [] };
   const p = player(log);
   while (p.at < log.total) { if (p.at % log.every === 0) log.saves.push({ at: p.at, a: p.a.slice(), comparisons: p.comparisons, accesses: p.accesses }); advance(p, p.at + 1, (i, was) => { if (p.a[i] !== was) log.settled[i] = p.at + 1; }); }
   log.comparisons = p.comparisons; log.accesses = p.accesses; if (!sorted) log.settled.fill(0x7fffffff); else if (teach) log.settled = s.fixed.map((t) => Math.min(t, log.total)); return log;
@@ -256,6 +265,7 @@ class Bare extends List {
   swap(i, j) { const x = this.a[i]; this.a[i] = this.a[j]; this.a[j] = x; }
   read(i) { return this.a[i]; }
   write(i, x) { this.a[i] = x; }
+  hold() {} enter() {} leave() {}
 }
 // Milliseconds for one sort of this list on this computer. One sort is too short for the browser's clock, so it sorts the same list again and again:
 // first to let the browser warm up, then for the measurement, which is the best of three.
@@ -265,6 +275,8 @@ export function measure(alg, values, seed = 1, teach = false, spend = 5) {
   round(spend); const best = Math.min(round(spend), round(spend), round(spend)); return { ms: best, a: s.a };
 }
 export const player = (log) => ({ log, a: log.start.slice(), at: 0, comparisons: 0, accesses: 0 });
+// How many numbers were kept outside the list after so many steps.
+export function outside({ holds }, step) { let lo = 0, hi = holds.length / 2; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (holds[mid * 2] <= step) lo = mid; else hi = mid; } return holds[lo * 2 + 1]; }
 // Plays the log up to a step. changed(place, number before) is called for each place written, before p.at moves on; touched for each place looked at.
 export function advance(p, to, changed, touched) {
   const { log, a } = p;

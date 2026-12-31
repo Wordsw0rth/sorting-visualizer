@@ -1,4 +1,4 @@
-import { ALGORITHMS, READ, SWAP, WRITE, record, measure, player, advance, rewind } from "./sorts.js";
+import { ALGORITHMS, READ, SWAP, WRITE, record, outside, measure, player, advance, rewind } from "./sorts.js";
 import { ORDERS, makeList, twoDigits } from "./lists.js";
 import { LOOKS, look, outline, weave } from "./looks.js";
 import { createPicture } from "./picture.js";
@@ -8,7 +8,7 @@ const SIZES = [5, 8, 16, 32, 64, 128, 256, 512, 1024], LESSONS = [4, 8, 12, 16],
 const DRAW = 1.1, REST = 1.6;       // DRAW: seconds the line takes to run over the finished picture. REST: seconds before "Play all" goes on
 const $ = (id) => document.getElementById(id), canvas = $("picture"), still = matchMedia("(prefers-reduced-motion: reduce)");
 const kept = (() => { try { return JSON.parse(localStorage.getItem("sorting-visualizer")) ?? {}; } catch { return {}; } })();
-const keep = () => { try { localStorage.setItem("sorting-visualizer", JSON.stringify({ algs: views.map((v) => v.alg.id), size: big, little, teach, order, picture, speed, loud })); } catch {} };
+const keep = () => { try { localStorage.setItem("sorting-visualizer", JSON.stringify({ algs: views.map((v) => v.alg.id), size: big, little, teach, order, picture, speed, loud, auto })); } catch {} };
 const whole = (n) => Math.round(n).toLocaleString("en"), rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), find = (id, or) => ALGORITHMS.find((a) => a.id === id) ?? ALGORITHMS.find((a) => a.id === or);
 // 0.23 µs, 4.1 µs, 38 µs, 1.2 ms: two digits, as the last ones differ from one measurement to the next anyway.
 const short = (ms) => { const [x, unit] = ms < .9995 ? [ms * 1000, "µs"] : [ms, "ms"]; return `${x >= 10 ? Math.round(+x.toPrecision(2)) : +x.toPrecision(2)} ${unit}`; };
@@ -17,15 +17,16 @@ const fresh = () => 1 + Math.floor(Math.random() * 1e6);
 const paint = createPicture(canvas);
 let order = ORDERS.some(([o]) => o === kept.order) ? kept.order : "shuffled", big = SIZES.includes(kept.size) ? kept.size : innerWidth < 700 ? 128 : 256, little = LESSONS.includes(kept.little) ? kept.little : 8, size = big, seed = fresh(), picture = LOOKS.some(([l]) => l === kept.picture) ? kept.picture : "bars";      // size: how many numbers there are now. big and little: the choice outside and inside explain mode, as Bogosort gets a size of its own
 let race = false, tour = false, teach = kept.teach === true, listing = false, speed = kept.speed >= 1 / 16 && kept.speed <= 8 ? kept.speed : 1, sound = null, loud = kept.loud !== false;
+let auto = kept.auto === true;      // Auto-run: a change starts the new sort by itself. Without it, only Play does
 let clock = 0, rate = 1, finish = 1, playing = false, single = false, px = 1, dirty = true;      // rate: steps per second, the same for both sides of a race. single: the last move was one step, so only that step glows
 
 // ---------- the one or two lists, each with its own algorithm ----------
 const views = ["quick", "merge"].map((d, i) => {
   const el = document.createElement("section"); el.className = "view";
-  el.innerHTML = `<header><div class="pick"><select aria-label="Algorithm"></select><button class="info" aria-label="How it works" aria-expanded="false"><i>i</i></button></div><p class="stats"><span class="real" title="How long this computer really needs to sort this list, without the pictures. Measured just now. A µs is a millionth of a second"></span><span class="placed" title="Numbers that have reached their final place"></span><span class="accesses" title="Every time it reads or writes a number in the list"></span><span class="comparisons" title="Every time it asks which of two numbers is larger"></span></p><div class="about" role="status" hidden></div></header><div class="body"><div class="area"><canvas></canvas></div><div class="lesson" hidden><p class="told" role="status"></p><div class="code"></div><ol class="steps" hidden></ol></div></div>`;
-  const v = { i, el, alg: find(kept.algs?.[i], d), pick: el.querySelector("select"), info: el.querySelector(".info"), about: el.querySelector(".about"), area: el.querySelector(".area"), words: el.querySelector("canvas"), lesson: el.querySelector(".lesson"), told: el.querySelector(".told"), code: el.querySelector(".code"), steps: el.querySelector(".steps"), stats: Object.fromEntries([...el.querySelectorAll(".stats span")].map((s) => [s.className, s])), box: { x: 0, y: 0, w: 1, h: 1 }, log: null, time: 1, found: false, high: null };
+  el.innerHTML = `<header><div class="pick"><select aria-label="Algorithm"></select><button class="info" aria-label="How it works" aria-expanded="false"><i>i</i></button></div><div class="stats"><span class="comparisons" title="Every time it asks which of two numbers is larger"></span><span class="accesses" title="Every time it reads or writes a number in the list"></span><span class="placed" title="Numbers that have reached their final place"></span><div class="perf"><div class="more"><span class="real" title="How long this computer really needs to sort this list, without the pictures. Measured just now. A µs is a millionth of a second"></span><span class="memory" title="Numbers it keeps outside the list right now, and the most it ever needs for this list"></span><span class="deep" title="How many times it has called itself without being done yet, at most. Every open call takes a little memory too"></span></div><button aria-expanded="false">Performance</button></div></div><div class="about" role="status" hidden></div></header><div class="body"><div class="area"><canvas></canvas></div><div class="lesson" hidden><p class="told" role="status"></p><div class="code"></div><ol class="steps" hidden></ol></div></div>`;
+  const v = { i, el, alg: find(kept.algs?.[i], d), pick: el.querySelector("select"), info: el.querySelector(".info"), about: el.querySelector(".about"), perf: el.querySelector(".perf"), area: el.querySelector(".area"), words: el.querySelector("canvas"), lesson: el.querySelector(".lesson"), told: el.querySelector(".told"), code: el.querySelector(".code"), steps: el.querySelector(".steps"), stats: Object.fromEntries([...el.querySelectorAll(".stats span")].map((s) => [s.className, s])), box: { x: 0, y: 0, w: 1, h: 1 }, log: null, time: 1, found: false, high: null };
   for (const a of ALGORITHMS) v.pick.add(new Option(a.name, a.id)); v.pick.value = v.alg.id;
-  v.pick.onchange = () => { stopTour(); choose(v, v.pick.value); keep(); show(true); }; v.info.onclick = () => explain(v, v.about.hidden); v.area.onclick = toggle;
+  v.pick.onchange = () => { stopTour(); choose(v, v.pick.value); keep(); change(); }; v.info.onclick = () => explain(v, v.about.hidden); v.area.onclick = () => { if (!woke) toggle(); woke = false; };
   for (const e of ["wheel", "touchmove"]) v.steps.addEventListener(e, () => (v.hands = performance.now()), { passive: true });
   v.steps.onclick = (e) => { const li = e.target.closest("li"); if (!li) return; stopTour(); jump(([...v.steps.children].indexOf(li) + 1) / rate); playing = false; single = true; }; return v;
 });
@@ -43,12 +44,14 @@ function show(play) {
   for (const v of on) if (!v.alg.few || !race) v.log = record(v.alg, list(v), seed, v.alg.few ? 3000 : undefined, teach);
   // In a race Bogosort goes on a little longer than the other one, and then it has to give up.
   if (race) for (const v of on) if (v.alg.few) { const other = views[1 - v.i]; v.log = record(v.alg, list(v), seed + v.i, other.alg.few ? 3000 : Math.max(200, Math.ceil(other.log.total * 1.3)), teach); }
-  for (const v of on) say(v.stats.real, v.log.sorted ? `takes ${short(measure(v.alg, v.log.start, race && v.alg.few ? seed + v.i : seed, teach).ms)}` : "");
+  for (const v of on) say(v.stats.real, v.log.sorted ? `takes ${short(measure(v.alg, v.log.start, race && v.alg.few ? seed + v.i : seed, teach).ms)}` : ""), say(v.stats.deep, v.log.deepest ? `recursion ${whole(v.log.deepest)} deep` : "no recursion");
   const all = Math.max(1, ...on.map((v) => v.log.total)); rate = teach ? 1 / READING : Math.min(all / lasts(all), size < 64 ? size * 12 : Infinity);      // with few numbers the steps stay slow enough to follow
   for (const v of on) { v.line = null; v.time = (v.log.total + (teach ? 1 : 0)) / rate; v.tall = teach ? (x) => x / 100 : (x) => (x + 1) / size; v.part = 0; v.told.textContent = ""; v.code.replaceChildren(...(teach ? v.alg.code.map((l) => { const p = Object.assign(document.createElement("p"), { textContent: l.trim() }); p.style.setProperty("--in", l.search(/\S/)); return p; }) : [])); v.play = player(v.log); v.touched = new Float32Array(size).fill(-1e9); v.white = new Float32Array(size); v.dx = new Float32Array(size); v.dy = new Float32Array(size); v.data = new Float32Array(size * paint.size); v.weave = null; v.high = null; v.el.style.setProperty("--c", v.alg.colour); }
   for (const v of on) listed(v);
   finish = Math.max(...on.map((v) => v.time)) + DRAW; begin(play); mark();
 }
+// After a change the new list waits for Play, or starts by itself with Auto-run. "Play all" goes on.
+function change() { greet(false); show(auto || tour); }
 function begin(play) { single = false; playing = play; clock = 0; for (const v of shown()) v.found = false; dirty = true; }
 
 // ---------- one moment ----------
@@ -75,7 +78,7 @@ function lay(v) {
   const tips = how.tip && sorted && after > 0 ? outline(how, Array.from(p.a, v.tall)) : null;
   const dim = 1 - (how.tip || how.threads ? .3 : 0) * Math.max(0, Math.min(1, after / .8)) * (sorted ? 1 : 0);
   paint.draw({ side: v.i, box: v.box, px, look: how, data: d, n, dim, colour: rgb(v.alg.colour), tips, age: after, long: DRAW, calm: still.matches || !playing, weave: how.threads ? v.weave : null, now: v.weave ? part * v.weave.columns : 0 });
-  say(v.stats.comparisons, `${whole(p.comparisons)} comparisons`); say(v.stats.accesses, `${whole(p.accesses)} reads and writes`); say(v.stats.placed, !sorted && after >= 0 ? "gave up" : `${Math.floor(placed / n * 100)}% in place`); v.done = placed / n; if (teach) teachIn(v, how, note, after);
+  say(v.stats.comparisons, `${whole(p.comparisons)} comparisons`); say(v.stats.accesses, `${whole(p.accesses)} reads and writes`); say(v.stats.placed, !sorted && after >= 0 ? "gave up" : `${Math.floor(placed / n * 100)}% in place`); const most = whole(v.log.most); say(v.stats.memory, v.log.most ? `extra memory ${whole(outside(v.log, p.at)).padStart(most.length, "\u2007")} of ${most}` : "no extra memory"); v.done = placed / n; if (teach) teachIn(v, how, note, after);
 }
 // The list of all steps, which takes the place of the sentence. It follows the sort, unless someone has just scrolled it by hand.
 function listed(v) {
@@ -122,7 +125,7 @@ let last = 0, skip = false; const frame = (t) => { if (playing && !tour && clock
 
 // ---------- controls ----------
 function toggle() { if (clock >= finish) begin(true); else playing = !playing; single = false; dirty = true; }
-$("play").onclick = toggle;
+$("play").onclick = toggle; $("auto").setAttribute("aria-pressed", auto); $("auto").onclick = () => { auto = !auto; $("auto").setAttribute("aria-pressed", auto); keep(); if (auto && (!playing || clock >= finish)) toggle(); };      // on, it starts the sort too. Off, whatever plays goes on
 // Nothing runs until the visitor starts it. On a first visit a small window says what this is, and it goes away with the first thing that moves the sort.
 // The browser remembers that it was closed, so it doesn't come back by itself. The Info button opens it again, and then it leaves the sort alone.
 const welcome = $("welcome"), CLOSED = "sorting-visualizer-welcome"; let started = false;
@@ -146,18 +149,20 @@ $("step").onclick = () => { if (!ran) next(); ran = false; }; $("step").oncontex
 const pace = () => { $("speed").value = Math.log2(speed); $("speed").style.setProperty("--at", (Math.log2(speed) + 4) / 7 * 100 + "%"); $("normal").textContent = +speed.toFixed(speed < 1 ? 2 : 1) + "×"; };
 $("speed").oninput = (e) => { speed = 2 ** e.target.value; pace(); keep(); }; $("normal").onclick = () => { speed = 1; pace(); keep(); };
 
-const LISTS = { shuffled: "In random order. Press again for another one", nearly: "Only a few numbers are out of place. Press again for another one", reversed: "From largest to smallest", few: "Many equal numbers, in random order. Press again for another one", best: "The list this algorithm likes most. In a race, each side gets its own", worst: "The list this algorithm likes least. In a race, each side gets its own" };
-for (const [id, name] of ORDERS) { const b = Object.assign(document.createElement("button"), { textContent: name, title: LISTS[id] }); b.dataset.order = id; b.onclick = () => { seed = fresh(); setOrder(id); keep(); show(true); }; $("lists").append(b); }
-function setOrder(id) { order = id; for (const b of $("lists").children) b.setAttribute("aria-pressed", b.dataset.order === id); for (const v of views) explain(v, !v.about.hidden); }
-$("size").onchange = (e) => { size = +e.target.value; if (teach) little = size; else big = size; keep(); show(true); };
+const LISTS = { shuffled: "In random order", nearly: "Only a few numbers are out of place", reversed: "From largest to smallest", few: "Many equal numbers, in random order", best: "The list this algorithm likes most. In a race, each side gets its own", worst: "The list this algorithm likes least. In a race, each side gets its own" };
+for (const [id, name] of ORDERS) { const o = new Option(name, id); o.title = LISTS[id]; $("list").add(o); }
+$("list").onchange = (e) => { setOrder(e.target.value); another(); keep(); }; $("again").onclick = () => another();
+function another() { seed = fresh(); change(); }
+function setOrder(id) { order = id; $("list").value = id; $("list").title = LISTS[id]; for (const v of views) explain(v, !v.about.hidden); }
+$("size").onchange = (e) => { size = +e.target.value; if (teach) little = size; else big = size; keep(); change(); };
 for (const [id, name] of LOOKS) $("look").add(new Option(name, id)); $("look").onchange = (e) => { setLook(e.target.value); keep(); mark(); };
 function setLook(id) { picture = id; $("look").value = id; for (const v of views) { v.dx?.fill(0); v.dy?.fill(0); } dirty = true; }
 function setRace(on) { race = on; $("race").setAttribute("aria-pressed", on); $("main").classList.toggle("race", on); $("views").replaceChildren(...shown().map((v) => v.el), welcome); fit(); resize(); }
 // Explain mode: few numbers, one sentence for every step, and the algorithm in a few lines.
 function setTeach(on) { teach = on; $("explain").setAttribute("aria-pressed", on); $("every").hidden = !on; for (const v of views) v.lesson.hidden = !on; $("main").classList.toggle("teach", on); fit(); resize(); }
 $("every").onclick = () => { listing = !listing; $("every").setAttribute("aria-pressed", listing); shown().forEach(listed); };
-$("explain").onclick = () => { stopTour(); setTeach(!teach); keep(); show(true); };
-$("race").onclick = () => { stopTour(); setRace(!race); show(true); };
+$("explain").onclick = () => { stopTour(); setTeach(!teach); keep(); change(); };
+$("race").onclick = () => { stopTour(); setRace(!race); change(); };
 
 // Play all: every algorithm in turn on the same kind of list, like the video.
 function stopTour() { tour = false; $("tour").setAttribute("aria-pressed", false); }
@@ -169,7 +174,9 @@ let ctx = null; const wake = () => { if (!loud || !window.AudioContext) return; 
 for (const e of ["pointerup", "keydown"]) addEventListener(e, wake);
 document.addEventListener("visibilitychange", () => { if (ctx) document.hidden ? ctx.suspend() : loud && ctx.resume(); });
 $("sound").setAttribute("aria-pressed", loud); $("sound").onclick = () => { loud = !loud; $("sound").setAttribute("aria-pressed", loud); if (loud) wake(); keep(); };
-addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (e.key === " " && !/^(BUTTON|SELECT)$/.test(tag)) { e.preventDefault(); toggle(); } else if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") { greet(false); for (const v of views) explain(v, false); } });
+addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey) return; const tag = document.activeElement?.tagName; if (/^Arrow(Left|Right)$/.test(e.key) && !/^(INPUT|SELECT)$/.test(tag)) next(e.key === "ArrowLeft"); else if (e.key === "Escape") { greet(false); for (const v of views) explain(v, false); } });
+// Space plays and pauses, whatever was clicked last. A browser would press that button again, some when the key goes down and some when it comes up. Enter still presses it, and in the welcome window space does too.
+for (const kind of ["keydown", "keyup"]) addEventListener(kind, (e) => { if (e.key !== " " || e.ctrlKey || e.metaKey || e.altKey || document.activeElement === $("start")) return; e.preventDefault(); if (kind === "keydown" && !e.repeat) toggle(); }, true);
 // The outline that shows where the keyboard is appears only for someone moving around with Tab.
 addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tab"); }, true); addEventListener("pointerdown", () => document.documentElement.classList.remove("tab"), true);
 // The few words on how an algorithm works. Each stays open until its own button is pressed again, so a race can show both.
@@ -185,9 +192,23 @@ function read() {
   const [, algs, n, list, number, shape = "bars", lesson] = location.hash.match(/^#([a-z-]+)-(\d+)-([a-z]+)-(\d+)(?:-(?!explain)([a-z]+))?(-explain)?$/) ?? [], ids = algs?.split("-vs-") ?? []; if (!ids.length || ids.length > 2 || !ids.every((i) => ALGORITHMS.some((a) => a.id === i)) || !(lesson ? LESSONS : SIZES).includes(+n) || !ORDERS.some(([o]) => o === list)) return false;
   ids.forEach((id, i) => { views[i].alg = find(id); views[i].pick.value = id; }); setRace(ids.length > 1); setTeach(!!lesson); if (size !== +n) { if (lesson) little = +n; else big = +n; setSize(+n); } seed = +number % 4294967296; setOrder(list); setLook(LOOKS.some(([l]) => l === shape) ? shape : "bars"); return true;
 }
-addEventListener("hashchange", () => { stopTour(); if (read()) show(true); });
-$("link").hidden = window.top !== window;        // inside another page the address isn't ours to copy
+addEventListener("hashchange", () => { stopTour(); if (read()) change(); });
+$("link").hidden = window.top !== window; $($("link").hidden ? "sound" : "link").classList.add("group");        // inside another page the address isn't ours to copy
 $("link").onclick = async () => { mark(); try { await navigator.clipboard.writeText(location.href); $("link").textContent = "Copied"; } catch { $("link").textContent = "It's in the address bar"; } clearTimeout($("link").t); $("link").t = setTimeout(() => ($("link").textContent = "Copy link"), 1600); };
+
+// ---------- the menus ----------
+// The time and the memory wait behind one word: a look when the mouse is over it, a click keeps them in the bar.
+for (const { perf } of views) perf.lastChild.onclick = () => { const on = !perf.matches(".pinned,.open"); perf.classList.remove("pinned", "open"); if (on) perf.classList.add(innerWidth >= 1200 && !race ? "pinned" : "open"); perf.lastChild.ariaExpanded = on; };
+const small = matchMedia("(max-width:430px)"), name = () => { $("auto").textContent = small.matches ? "Auto" : "Auto-run"; $("again").textContent = small.matches ? "New" : "New list"; }; small.onchange = name; name();
+// They step aside while a sort plays and nobody touches anything. The first tap only brings them back.
+let quiet = 0, mouse = true, woke = false;      // quiet: half seconds without a touch. mouse: false after a tap, as a phone counts as still pointing there. woke: this tap only brought the menus back, or closed a window
+function busy(e) { if (e.pointerType) mouse = e.pointerType === "mouse"; woke = e.type === "pointerdown" && $("main").classList.contains("idle"); quiet = 0; $("main").classList.remove("idle"); }
+addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") busy(e); }); for (const e of ["pointerdown", "keydown"]) addEventListener(e, busy, true);
+addEventListener("pointerdown", (e) => { for (const { perf } of views) if (perf.classList.contains("open") && !perf.contains(e.target)) { perf.classList.remove("open"); perf.lastChild.ariaExpanded = false; if (e.target.closest(".area")) woke = true; } });
+for (const e of ["mousedown", "click"]) addEventListener(e, (x) => { if (woke && x.target.closest("header,footer")) { x.preventDefault(); x.stopPropagation(); if (e === "click") woke = false; } }, true);      // nobody means to press a button they can't see
+setInterval(() => {
+  const away = playing && !globalThis.sorting.manual && clock <= finish && welcome.hidden && !$("main").querySelector((mouse ? "footer:hover,header:hover," : "") + "select:focus,.perf.open,.about:not([hidden])"); quiet = away ? quiet + 1 : 0; $("main").classList.toggle("idle", quiet >= 6);
+}, 500);
 
 // ---------- the picture ----------
 function resize() {
