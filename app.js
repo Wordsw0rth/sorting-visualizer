@@ -137,6 +137,7 @@ const newcomer = () => { try { return !localStorage.getItem(CLOSED); } catch { r
 $("intro").onclick = () => greet(welcome.hidden); $("start").onclick = () => { const go = !started; greet(false); if (go && !playing) toggle(); };
 function jump(t) { clock = t; for (const v of shown()) { v.jumped = true; v.found = clock >= v.time; } dirty = true; }
 $("seek").addEventListener("input", (e) => { stopTour(); single = false; jump(e.target.value / 1000 * finish); playing = clock >= finish; });
+$("seek").addEventListener("change", () => { if (auto) playing = true; });      // with Auto-run it plays on from there, but only once the bar is let go
 // Step: a press takes one step, holding it goes on by itself, faster with the speed slider.
 function next(back) {
   stopTour(); if (clock >= finish) { if (back) jump(finish - DRAW); else begin(false); } const all = Math.max(...shown().map((v) => v.log.total)), now = Math.min(all, Math.floor(clock * rate + 1e-6)), to = now + (back ? -1 : 1); playing = false; single = true; dirty = true;

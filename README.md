@@ -42,7 +42,7 @@ You can switch in the middle of a sort.
 - **Play all** goes through all fifteen, one after the other.
 - **Step** takes one step per press. Hold it to keep going, or use the left and right arrow keys, which also step back.
 - **Speed** goes from 1/16 to 8 times. A click on the number beside it goes back to normal.
-- The long bar goes back and forth through the sort. A click on the picture, or the space key, plays and pauses, whatever you clicked last.
+- The long bar goes back and forth through the sort. With **Auto-run** on, it plays on from where you let go, and otherwise it waits there. A click on the picture, or the space key, plays and pauses, whatever you clicked last.
 - **Copy link** keeps the algorithms, the list, how many numbers there are, the picture and explain mode.
 - The small *i* says in a few words how an algorithm works, what it is good for, and why its best or worst case is what it is.
 
